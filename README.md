@@ -165,8 +165,7 @@ src/
 | **vitest** | 只測規則引擎這種有明確對錯的東西 |
 
 **刻意不用的東西**：recharts / chart.js（圖用細 CSS 畫）、
-zustand（Server Components + Actions 就夠）、
-service_role key（anon key + RLS 才是這門課要教的）。
+zustand（Server Components + Actions 就夠）。
 
 ---
 
@@ -181,9 +180,6 @@ service_role key（anon key + RLS 才是這門課要教的）。
 3. **commit 前自己掃一次**——`pnpm check-secrets` 會抓：
    程式碼裡的真鑰匙、錯誤的 `NEXT_PUBLIC_` 前綴、
    被 git 追蹤的 `.env.local`。
-
-> **service_role key 這門課完全用不到，所以不要複製它。**
-> 不複製，它就不可能外流。
 
 ---
 
