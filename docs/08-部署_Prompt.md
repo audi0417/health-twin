@@ -44,6 +44,13 @@
 > **學員的下載方式**：`git clone` 下來後，預設分支就是 `main`，
 > 直接 `pnpm install && pnpm dev` 就能跑。不需要切分支。
 
+> **Import 時會問你要不要裝「Supabase 整合」，跳過它。**
+> 它一次注入 10 個環境變數，裡面有 `SUPABASE_SECRET_KEY`（service_role key，
+> 能繞過所有 RLS）——這門課用不到它，多一把鑰匙在身邊只是多一個出錯的機會。
+> 而且它的 anon key 變數名是 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`，
+> 跟我們 code 裡的 `NEXT_PUBLIC_SUPABASE_ANON_KEY` 對不上，
+> 裝了還是得自己手動補那一個。下面手動設 4 個就好。
+
 ### 路線 B：Vercel CLI（不想用 GitHub）
 
 ```bash
@@ -238,6 +245,7 @@ git push git@github.com:你的帳號/health-twin.git HEAD:main
 | 部署後字體不見 | next/font 的 fallback 有作用但你看不出來 | 檢查 Network 有沒有載到 font 檔 |
 | AI 功能在線上沒回應 | Key 前綴錯或沒設 | 確認是 `OPENAI_API_KEY`，不是 `NEXT_PUBLIC_OPENAI_API_KEY` |
 | 免費額度用完 | Supabase / AI 超額 | 到各自後台看 usage；必要時暫關 AI 功能 |
+| 裝了 Supabase 整合，但部署後還是 Demo 模式 | 整合的 anon key 變數名對不上 | Vercel → Settings → Environment Variables 手動補 `NEXT_PUBLIC_SUPABASE_ANON_KEY`；建議順手把整合注入的 `SUPABASE_SECRET_KEY` 刪掉 |
 
 ---
 
