@@ -8,8 +8,16 @@ import { dateKey } from "@/lib/date";
 import { downscaleToDataUrl } from "@/lib/image";
 import { addMeal } from "@/lib/actions";
 import { PageHeader } from "@/components/app/PageHeader";
+import { RecordKindTabs, type RecordKind } from "@/components/app/RecordKindTabs";
+import { QuickLogForm } from "@/components/app/QuickLogForm";
 
 const MEAL_TYPES: MealType[] = ["早餐", "午餐", "晚餐", "點心"];
+
+const HEADERS: Record<RecordKind, { eyebrow: string; title: string }> = {
+  meal: { eyebrow: "Snap a meal", title: "拍下這一餐" },
+  water: { eyebrow: "Log water", title: "記一杯水" },
+  steps: { eyebrow: "Log activity", title: "記下今天的活動" },
+};
 
 /** 依現在時間猜餐別：這是「常識」，AI 會做得更好，但先有基本款 */
 const guessType = (): MealType => {
@@ -30,7 +38,9 @@ type AiState =
 /**
  * 拍照頁（Client Component）
  *
- * 流程：拍照/選圖 → 壓縮 → （D3 後）AI 辨識預填 → 使用者確認 → 儲存
+ * 上方切換 餐點／飲水／運動。餐點走拍照流程，飲水與運動用快速紀錄表單。
+ *
+ * 餐點流程：拍照/選圖 → 壓縮 → （D3 後）AI 辨識預填 → 使用者確認 → 儲存
  *
  * AI 區塊的設計刻意做成「漸進增強」：
  *  沒設 AI key → analyzeMeal() 回 fallback，表單照樣能手動填；
@@ -39,6 +49,7 @@ type AiState =
  */
 export function CaptureClient() {
   const router = useRouter();
+  const [kind, setKind] = useState<RecordKind>("meal");
   const camRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<string>();
@@ -135,159 +146,177 @@ export function CaptureClient() {
 
   return (
     <div className="pb-6">
-      <PageHeader eyebrow="Snap a meal" title={<span>拍下這一餐</span>} />
+      <PageHeader eyebrow={HEADERS[kind].eyebrow} title={<span>{HEADERS[kind].title}</span>} />
 
-      <input
-        ref={camRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        onChange={(e) => void onFile(e.target.files?.[0])}
-      />
-      <input
-        ref={galleryRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => void onFile(e.target.files?.[0])}
-      />
+      <div className="px-5 pb-4">
+        <RecordKindTabs value={kind} onChange={setKind} />
+      </div>
 
-      <section className="animate-rise px-5">
-        {photo ? (
-          <div className="relative overflow-hidden rounded-[20px] ring-1 ring-black/5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo} alt="這一餐" className="aspect-[4/3] w-full object-cover" />
+      {kind !== "meal" ? (
+        <section className="animate-rise px-5">
+          <div className="card-surface p-4">
+            <QuickLogForm key={kind} kind={kind} onSaved={() => router.push("/records")} />
+          </div>
+        </section>
+      ) : (
+        <>
+          <input
+            ref={camRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => void onFile(e.target.files?.[0])}
+          />
+          <input
+            ref={galleryRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => void onFile(e.target.files?.[0])}
+          />
+
+          <section className="animate-rise px-5">
+            {photo ? (
+              <div className="relative overflow-hidden rounded-[20px] ring-1 ring-black/5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo} alt="這一餐" className="aspect-[4/3] w-full object-cover" />
+                <button
+                  onClick={() => {
+                    setPhoto(undefined);
+                    setName("");
+                    setCalories("");
+                    setProtein("");
+                    setAi({ status: "idle" });
+                  }}
+                  className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-background/90 px-3 py-1.5 text-xs font-semibold backdrop-blur"
+                >
+                  <RotateCcw className="size-3.5" /> 重拍
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => camRef.current?.click()}
+                className="card-surface flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 border-2 border-dashed border-border bg-transparent active:scale-[0.99]"
+              >
+                <span className="grid size-16 place-items-center rounded-full bg-primary text-primary-foreground">
+                  <Camera className="size-7" />
+                </span>
+                <span className="text-sm font-semibold">點擊開啟相機</span>
+                <span className="text-xs text-muted-foreground">對準餐點，拍一張就好</span>
+              </button>
+            )}
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <button onClick={() => camRef.current?.click()} className="btn-secondary">
+                <Camera className="size-4" /> 拍照
+              </button>
+              <button onClick={() => galleryRef.current?.click()} className="btn-secondary">
+                <ImagePlus className="size-4" /> 從相簿選
+              </button>
+            </div>
+          </section>
+
+          {photo && (
+            <section className="animate-rise mt-4 px-5 [animation-delay:40ms]">
+              <button
+                onClick={() => void analyze()}
+                disabled={ai.status === "thinking"}
+                className="btn-primary w-full"
+              >
+                {ai.status === "thinking" ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" /> AI 辨識中…
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="size-4" /> AI 幫我填
+                  </>
+                )}
+              </button>
+              {ai.status === "done" && (
+                <p className="mt-2 flex items-start gap-2 text-[11px] leading-relaxed text-primary">
+                  <Sparkles className="mt-0.5 size-3 shrink-0" />
+                  {ai.note} 請確認數字無誤再儲存。
+                </p>
+              )}
+              {ai.status === "error" && (
+                <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                  {ai.message}
+                </p>
+              )}
+              {ai.status === "needsKey" && (
+                <div className="mt-2 rounded-xl bg-clay/10 p-3 text-[11px] leading-relaxed text-clay">
+                  <strong className="font-semibold">{ai.message}</strong>
+                  <br />
+                  在專案根目錄的 <code className="font-mono">.env.local</code> 補上任一家的 API
+                  Key（OpenAI / Anthropic / Google 擇一），重開
+                  <code className="font-mono">pnpm dev</code> 即可。設定步驟見
+                  <code className="font-mono">docs/04-AI飲食分析-Prompt.md</code>。
+                </div>
+              )}
+            </section>
+          )}
+
+          <section className="animate-rise mt-5 px-5 [animation-delay:80ms]">
+            <div className="card-surface space-y-3 p-4">
+              <div className="grid grid-cols-4 gap-2">
+                {MEAL_TYPES.map((mt) => (
+                  <button
+                    key={mt}
+                    onClick={() => setType(mt)}
+                    className={
+                      mt === type
+                        ? "rounded-xl bg-primary py-2 text-xs font-semibold text-primary-foreground"
+                        : "rounded-xl bg-background py-2 text-xs font-medium text-muted-foreground ring-1 ring-black/5"
+                    }
+                  >
+                    {mt}
+                  </button>
+                ))}
+              </div>
+              <input
+                className="field"
+                placeholder="這一餐是什麼？"
+                maxLength={60}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  className="field"
+                  type="number"
+                  inputMode="numeric"
+                  placeholder="大卡（估）"
+                  value={calories}
+                  onChange={(e) => setCalories(e.target.value)}
+                />
+                <input
+                  className="field"
+                  type="number"
+                  inputMode="numeric"
+                  placeholder="蛋白質 g（估）"
+                  value={protein}
+                  onChange={(e) => setProtein(e.target.value)}
+                />
+              </div>
+              <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
+                <Sparkles className="mt-0.5 size-3 shrink-0 text-primary" />
+                拍照只是把格子填好；數字由你確認，儲存前都可以改。
+              </p>
+            </div>
+          </section>
+
+          <div className="mt-4 px-5">
             <button
-              onClick={() => {
-                setPhoto(undefined);
-                setName("");
-                setCalories("");
-                setProtein("");
-                setAi({ status: "idle" });
-              }}
-              className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-background/90 px-3 py-1.5 text-xs font-semibold backdrop-blur"
+              onClick={() => void save()}
+              disabled={!valid || saving}
+              className="btn-primary w-full"
             >
-              <RotateCcw className="size-3.5" /> 重拍
+              {saving ? "儲存中…" : "儲存這一餐"}
             </button>
           </div>
-        ) : (
-          <button
-            onClick={() => camRef.current?.click()}
-            className="card-surface flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 border-2 border-dashed border-border bg-transparent active:scale-[0.99]"
-          >
-            <span className="grid size-16 place-items-center rounded-full bg-primary text-primary-foreground">
-              <Camera className="size-7" />
-            </span>
-            <span className="text-sm font-semibold">點擊開啟相機</span>
-            <span className="text-xs text-muted-foreground">對準餐點，拍一張就好</span>
-          </button>
-        )}
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <button onClick={() => camRef.current?.click()} className="btn-secondary">
-            <Camera className="size-4" /> 拍照
-          </button>
-          <button onClick={() => galleryRef.current?.click()} className="btn-secondary">
-            <ImagePlus className="size-4" /> 從相簿選
-          </button>
-        </div>
-      </section>
-
-      {photo && (
-        <section className="animate-rise mt-4 px-5 [animation-delay:40ms]">
-          <button
-            onClick={() => void analyze()}
-            disabled={ai.status === "thinking"}
-            className="btn-primary w-full"
-          >
-            {ai.status === "thinking" ? (
-              <>
-                <Loader2 className="size-4 animate-spin" /> AI 辨識中…
-              </>
-            ) : (
-              <>
-                <Sparkles className="size-4" /> AI 幫我填
-              </>
-            )}
-          </button>
-          {ai.status === "done" && (
-            <p className="mt-2 flex items-start gap-2 text-[11px] leading-relaxed text-primary">
-              <Sparkles className="mt-0.5 size-3 shrink-0" />
-              {ai.note} 請確認數字無誤再儲存。
-            </p>
-          )}
-          {ai.status === "error" && (
-            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-              {ai.message}
-            </p>
-          )}
-          {ai.status === "needsKey" && (
-            <div className="mt-2 rounded-xl bg-clay/10 p-3 text-[11px] leading-relaxed text-clay">
-              <strong className="font-semibold">{ai.message}</strong>
-              <br />
-              在專案根目錄的 <code className="font-mono">.env.local</code> 補上任一家的
-              API Key（OpenAI / Anthropic / Google 擇一），重開
-              <code className="font-mono">pnpm dev</code> 即可。設定步驟見
-              <code className="font-mono">docs/04-AI飲食分析-Prompt.md</code>。
-            </div>
-          )}
-        </section>
+        </>
       )}
-
-      <section className="animate-rise mt-5 px-5 [animation-delay:80ms]">
-        <div className="card-surface space-y-3 p-4">
-          <div className="grid grid-cols-4 gap-2">
-            {MEAL_TYPES.map((mt) => (
-              <button
-                key={mt}
-                onClick={() => setType(mt)}
-                className={
-                  mt === type
-                    ? "rounded-xl bg-primary py-2 text-xs font-semibold text-primary-foreground"
-                    : "rounded-xl bg-background py-2 text-xs font-medium text-muted-foreground ring-1 ring-black/5"
-                }
-              >
-                {mt}
-              </button>
-            ))}
-          </div>
-          <input
-            className="field"
-            placeholder="這一餐是什麼？"
-            maxLength={60}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              className="field"
-              type="number"
-              inputMode="numeric"
-              placeholder="大卡（估）"
-              value={calories}
-              onChange={(e) => setCalories(e.target.value)}
-            />
-            <input
-              className="field"
-              type="number"
-              inputMode="numeric"
-              placeholder="蛋白質 g（估）"
-              value={protein}
-              onChange={(e) => setProtein(e.target.value)}
-            />
-          </div>
-          <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
-            <Sparkles className="mt-0.5 size-3 shrink-0 text-primary" />
-            拍照只是把格子填好；數字由你確認，儲存前都可以改。
-          </p>
-        </div>
-      </section>
-
-      <div className="mt-4 px-5">
-        <button onClick={() => void save()} disabled={!valid || saving} className="btn-primary w-full">
-          {saving ? "儲存中…" : "儲存這一餐"}
-        </button>
-      </div>
     </div>
   );
 }

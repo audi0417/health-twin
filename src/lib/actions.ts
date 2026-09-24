@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { AppState, DailyLog, MealRecord, Profile } from "@/lib/types";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { dateKey } from "@/lib/date";
+import { addToLog, type LogDelta } from "@/lib/daily-log";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { profileFromRow, profilePatchToRow, type ProfileRow } from "@/lib/profile-row";
@@ -119,6 +120,19 @@ export async function upsertLog(log: DailyLog) {
   );
   if (error) throw new Error(`生活紀錄存檔失敗：${error.message}`);
   refresh();
+}
+
+/** 記一筆飲水或步數：讀出當天那列、累加、再存回去 */
+export async function addLogEntry(date: string, delta: LogDelta) {
+  const { supabase, user } = await requireUser();
+  const { data, error: readError } = await supabase
+    .from("daily_logs")
+    .select("date, water, steps, sleep")
+    .eq("user_id", user.id)
+    .eq("date", date)
+    .maybeSingle();
+  if (readError) throw new Error(`讀取生活紀錄失敗：${readError.message}`);
+  await upsertLog(addToLog((data as DailyLog | null) ?? undefined, date, delta));
 }
 
 export async function updateProfile(patch: Partial<Profile>) {
