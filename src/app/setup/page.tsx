@@ -24,8 +24,9 @@ export default function Page() {
           {"NEXT_PUBLIC_SUPABASE_URL=\nNEXT_PUBLIC_SUPABASE_ANON_KEY="}
         </pre>
         <p className="text-muted-foreground">
-          值在 Supabase → Project Settings → API。已經部署到 Vercel 的話，
-          改到 Vercel 的 Environment Variables 設定，再 Redeploy。
+          值在 Supabase → Project Settings → API。
+          <br />
+          已經部署到 Vercel 的話，改到 Vercel 的 Environment Variables 設定，再 Redeploy。
         </p>
       </div>
 

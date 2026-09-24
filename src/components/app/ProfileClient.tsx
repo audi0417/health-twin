@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import type { Profile } from "@/lib/types";
@@ -14,24 +14,42 @@ const GENDERS: Profile["gender"][] = ["女", "男", "其他"];
 /**
  * 個人檔案頁（Client Component）
  *
- * 每改一個欄位就呼叫一次 updateProfile（Server Action）。
- * 用 useTransition 包起來，輸入時不會卡住鍵盤。
+ * 畫面先改本機的 draft，再在背景呼叫 updateProfile（Server Action）存檔。
+ *  - 按鈕類（性別、目標、習慣）：點了就存
+ *  - 輸入框：打字只改畫面，離開欄位或按 Enter 才存、才檢查範圍
+ * 【為什麼】如果輸入框的 value 直接綁伺服器傳回來的資料，
+ *  每打一個字都要等一次「存檔 → 重新產生頁面」的來回，鍵盤會卡到打不了字。
  *
  * 【教學重點】這一頁改的資料，會直接進到 AI prompt 的 Context 段落——
  * 「常吃外食」這個標籤，就是 AI 建議裡「請店家少醬」的原因。
  */
-export function ProfileClient({ profile }: { profile: Profile }) {
-  const [, startTransition] = useTransition();
+export function ProfileClient({ profile: initial }: { profile: Profile }) {
+  const [profile, setProfile] = useState(initial);
+  const [saving, startTransition] = useTransition();
+  const [error, setError] = useState<string>();
+  const savedName = useRef(initial.name);
 
-  const set = (patch: Partial<Profile>) =>
-    startTransition(() => void updateProfile(patch));
+  const save = (patch: Partial<Profile>) =>
+    startTransition(async () => {
+      try {
+        await updateProfile(patch);
+        setError(undefined);
+      } catch {
+        setError("存檔失敗，請檢查網路後再改一次");
+      }
+    });
 
-  const num =
-    (k: keyof Profile, min: number, max: number) =>
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const v = Number(e.target.value);
-      if (Number.isFinite(v)) set({ [k]: Math.max(min, Math.min(max, v)) } as Partial<Profile>);
-    };
+  const set = (patch: Partial<Profile>) => {
+    setProfile((p) => ({ ...p, ...patch }));
+    save(patch);
+  };
+
+  const num = (k: keyof Profile, min: number, max: number) => ({
+    value: profile[k] as number,
+    min,
+    max,
+    onCommit: (v: number) => set({ [k]: v } as Partial<Profile>),
+  });
 
   const toggleHabit = (h: string) =>
     set({
@@ -54,13 +72,25 @@ export function ProfileClient({ profile }: { profile: Profile }) {
         }
       />
 
+      <p className="h-4 px-5 text-[10px] text-muted-foreground" aria-live="polite">
+        {error ? <span className="text-clay">{error}</span> : saving ? "儲存中…" : ""}
+      </p>
+
       <Section step="01" title="你的資料">
         <input
           className="field"
           placeholder="暱稱"
           maxLength={20}
           value={profile.name}
-          onChange={(e) => set({ name: e.target.value })}
+          onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))}
+          onBlur={(e) => {
+            const name = e.target.value.trim();
+            if (name && name !== savedName.current) {
+              savedName.current = name;
+              save({ name });
+            }
+          }}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         />
         <div className="grid grid-cols-3 gap-2">
           {GENDERS.map((g) => (
@@ -70,9 +100,9 @@ export function ProfileClient({ profile }: { profile: Profile }) {
           ))}
         </div>
         <div className="grid grid-cols-3 gap-2">
-          <Num label="年齡" value={profile.age} onChange={num("age", 10, 100)} />
-          <Num label="身高 cm" value={profile.height} onChange={num("height", 100, 230)} />
-          <Num label="體重 kg" value={profile.weight} onChange={num("weight", 30, 250)} />
+          <Num label="年齡" {...num("age", 10, 100)} />
+          <Num label="身高 cm" {...num("height", 100, 230)} />
+          <Num label="體重 kg" {...num("weight", 30, 250)} />
         </div>
       </Section>
 
@@ -85,11 +115,11 @@ export function ProfileClient({ profile }: { profile: Profile }) {
           ))}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Num label="目標體重 kg" value={profile.targetWeight} onChange={num("targetWeight", 30, 250)} />
-          <Num label="每日大卡" value={profile.calorieTarget} onChange={num("calorieTarget", 800, 5000)} />
-          <Num label="蛋白質 g" value={profile.proteinTarget} onChange={num("proteinTarget", 20, 300)} />
-          <Num label="飲水 ml" value={profile.waterTarget} onChange={num("waterTarget", 500, 5000)} />
-          <Num label="步數" value={profile.stepTarget} onChange={num("stepTarget", 1000, 30000)} />
+          <Num label="目標體重 kg" {...num("targetWeight", 30, 250)} />
+          <Num label="每日大卡" {...num("calorieTarget", 800, 5000)} />
+          <Num label="蛋白質 g" {...num("proteinTarget", 20, 300)} />
+          <Num label="飲水 ml" {...num("waterTarget", 500, 5000)} />
+          <Num label="步數" {...num("stepTarget", 1000, 30000)} />
         </div>
       </Section>
 
@@ -156,23 +186,44 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
+/** 數字欄位：打字只改畫面，離開欄位（或按 Enter）才夾到合理範圍並存檔 */
 function Num({
   label,
   value,
-  onChange,
+  min,
+  max,
+  onCommit,
 }: {
   label: string;
   value: number;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  min: number;
+  max: number;
+  onCommit: (v: number) => void;
 }) {
+  const [text, setText] = useState(value ? String(value) : "");
+
+  const commit = () => {
+    const v = Number(text);
+    if (text.trim() === "" || !Number.isFinite(v)) {
+      setText(value ? String(value) : "");
+      return;
+    }
+    const clamped = Math.max(min, Math.min(max, v));
+    setText(String(clamped));
+    if (clamped !== value) onCommit(clamped);
+  };
+
   return (
     <label className="rounded-xl bg-background p-2.5 ring-1 ring-black/5">
       <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
       <input
         type="number"
         inputMode="decimal"
-        value={value}
-        onChange={onChange}
+        placeholder="未填"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         className="mt-0.5 w-full bg-transparent font-display text-lg font-semibold outline-none"
       />
     </label>
