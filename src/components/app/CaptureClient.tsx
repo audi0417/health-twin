@@ -251,7 +251,7 @@ export function CaptureClient() {
                   在專案根目錄的 <code className="font-mono">.env.local</code> 補上任一家的 API
                   Key（OpenAI / Anthropic / Google 擇一），重開
                   <code className="font-mono">pnpm dev</code> 即可。設定步驟見
-                  <code className="font-mono">docs/04-AI飲食分析-Prompt.md</code>。
+                  <code className="font-mono">docs/04-AI飲食分析_Prompt.md</code>。
                 </div>
               )}
             </section>
