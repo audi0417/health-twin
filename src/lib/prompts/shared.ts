@@ -37,9 +37,10 @@ export function buildProfileContext(profile: {
   stepTarget?: number;
 }): string {
   const lines = [
-    `年齡 ${profile.age} 歲`,
+    // 新帳號沒填的欄位寫「未填」，不要讓 AI 讀到「0 歲」「0 cm」
+    `年齡 ${profile.age ? `${profile.age} 歲` : "未填"}`,
     `性別 ${profile.gender}`,
-    `身高 ${profile.height} cm / 體重 ${profile.weight} kg`,
+    `身高 ${profile.height ? `${profile.height} cm` : "未填"} / 體重 ${profile.weight ? `${profile.weight} kg` : "未填"}`,
     `目前目標：${profile.goal}`,
     `生活習慣：${profile.habits.length ? profile.habits.join("、") : "無特別標註"}`,
   ];
