@@ -43,8 +43,8 @@ export async function POST(request: Request) {
 
   const minutes = Math.min(120, Math.max(10, body.minutes ?? 30));
 
-  // 使用者的近期資料＝疲勞指標。沒接 Supabase 就是 demo 資料。
-  const { state } = await loadState();
+  // 使用者的近期資料＝疲勞指標
+  const state = await loadState();
   const { profile } = state;
   const last3 = lastNDays(3).map((d) => dayTotals(state, d));
   const sleepAvg = last3.reduce((a, d) => a + d.sleep, 0) / 3;

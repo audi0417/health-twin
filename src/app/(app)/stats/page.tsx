@@ -13,7 +13,7 @@ import { dayTotals } from "@/lib/suggestions";
  * 自己畫一次，學員才知道資料怎麼變成視覺。
  */
 export default async function Page() {
-  const { state, source } = await loadState();
+  const state = await loadState();
   const { profile } = state;
   const days = lastNDays(7);
   const rows = days.map((d) => ({ date: d, ...dayTotals(state, d) }));
@@ -23,18 +23,17 @@ export default async function Page() {
     rows.reduce((a, r) => a + r[k], 0) / rows.length;
 
   // BMI 只當參考指標，不在課堂上做任何診斷
-  const bmi = profile.weight / Math.pow(profile.height / 100, 2);
-  const bmiLabel = bmi < 18.5 ? "偏輕" : bmi < 24 ? "正常" : bmi < 27 ? "過重" : "肥胖";
+  // 新帳號還沒填身高體重時不算，避免顯示 NaN / Infinity
+  const bmi =
+    profile.height > 0 && profile.weight > 0
+      ? profile.weight / Math.pow(profile.height / 100, 2)
+      : null;
+  const bmiLabel =
+    bmi === null ? "先到「我的」填身高體重" : bmi < 18.5 ? "偏輕" : bmi < 24 ? "正常" : bmi < 27 ? "過重" : "肥胖";
 
   return (
     <div className="flex flex-1 flex-col pb-6">
       <PageHeader eyebrow="Last 7 days" title={<span>你的數據</span>} />
-
-      {source === "demo" && (
-        <div className="mx-5 mb-3 rounded-xl bg-clay/10 px-3 py-2 text-[11px] font-medium text-clay">
-          Demo 資料模式
-        </div>
-      )}
 
       {/* AI 回顧：骨架秒開，背景 fetch /api/review。
           沒設 AI Key 時顯示提示，下面的圖表完全不受影響。 */}
@@ -51,7 +50,7 @@ export default async function Page() {
           value={`${Math.round(avg("protein"))}g`}
           sub={`目標 ${profile.proteinTarget}g`}
         />
-        <Kpi label="BMI" value={bmi.toFixed(1)} sub={bmiLabel} />
+        <Kpi label="BMI" value={bmi === null ? "—" : bmi.toFixed(1)} sub={bmiLabel} />
       </section>
 
       <BarChart

@@ -10,16 +10,20 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
  * 這是「框架會演進、你的程式碼要跟著改」的活教材。
  *
  * 這支只做兩件事：
- *  1. 刷新 Supabase session（無感刷新 token）
- *  2. 還沒設定 Supabase 時直接放行——
- *     學員在 Stage B（還沒建 Supabase 專案）時 App 也要能跑。
- *     這是「fallback 鏈」的第一層。
+ *  1. 刷新 Supabase session（無感刷新 token），沒登入就導到 /login
+ *  2. 還沒設定 Supabase 時，把頁面導到 /setup 說明要填什麼——
+ *     這個 App 沒有假資料，沒接資料庫就沒有畫面可看。
  */
 
 export async function proxy(request: NextRequest) {
-  // 還沒設定 Supabase：直接放行，不要讓整個站 500
+  // 還沒設定 Supabase：頁面一律導到 /setup；API 放行，讓 route 自己回錯誤
   if (!isSupabaseConfigured()) {
-    return NextResponse.next();
+    const path = request.nextUrl.pathname;
+    if (path.startsWith("/setup") || path.startsWith("/api")) return NextResponse.next();
+    const url = request.nextUrl.clone();
+    url.pathname = "/setup";
+    url.search = "";
+    return NextResponse.redirect(url);
   }
 
   return await updateSession(request);

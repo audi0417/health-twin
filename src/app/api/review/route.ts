@@ -71,9 +71,8 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const range = searchParams.get("range") === "weekly" ? "weekly" : "daily";
 
-  // 讀使用者的資料。還沒接 Supabase 時 loadState 會回 demo 資料，
-  // 這支 API 一樣能跑——這是課堂示範「fallback 鏈」的地方。
-  const { state, source } = await loadState();
+  // 讀已登入使用者自己的資料（沒登入會被導到 /login）
+  const state = await loadState();
 
   try {
     const { object } = await generateObject({

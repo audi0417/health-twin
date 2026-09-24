@@ -25,7 +25,7 @@ export function getSupabasePublicKey(): string | undefined {
   );
 }
 
-/** 沒設定時整個 App 退回 Demo 模式，不要 500 */
+/** 沒設定時 proxy 把頁面導到 /setup，不要 500 */
 export function isSupabaseConfigured(): boolean {
   return Boolean(getSupabaseUrl() && getSupabasePublicKey());
 }

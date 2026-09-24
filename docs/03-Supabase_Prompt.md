@@ -2,8 +2,8 @@
 
 ## 目標
 
-建一個**屬於你自己的** Supabase 專案，把 starter 的「Demo 資料模式」換掉，
-讓紀錄真的存進資料庫、重新整理也不會消失。
+建一個**屬於你自己的** Supabase 專案，讓 App 從「先接上 Supabase」的設定頁，
+變成真的能登入、能記錄、重新整理也不會消失的健康 App。
 
 學完這份，你應該能：
 - 建立自己的 Supabase 專案並貼上 SQL schema
@@ -216,7 +216,6 @@ create trigger on_auth_user_created
 
 - 查「今天的餐點」時，會把幾百 KB 的圖一起撈出來，查詢變慢
 - 資料庫的備份與流量都變大
-- demo 模式時它還會塞爆 cookie
 
 所以架構是：**圖存在 Storage，資料庫只存指向它的路徑**。
 只要是使用者上傳檔案的應用，幾乎都這樣分工。
@@ -362,7 +361,7 @@ select * from public.meals;
 - [ ] RLS 三張表都是 `Enabled`
 - [ ] 角色切到 `anon` 後，`select * from meals` 回 0 列
 - [ ] `.env.local` 填了 URL 與 anon key，**沒有** service_role key
-- [ ] 重啟 `pnpm dev` 後打開首頁，會被**導到登入頁**（接上 Supabase 之後，沒登入就看不到 Demo 資料）
+- [ ] 重啟 `pnpm dev` 後打開首頁，會從設定頁變成**導到登入頁**
 - [ ] 在後台 **Step 3.5** 建好帳號，App 登入頁能登入
 - [ ] 登入後，個人檔案頁的暱稱能存起來（重新整理還在）
 - [ ] 在紀錄頁新增一餐，重新整理後還在
@@ -377,7 +376,7 @@ select * from public.meals;
 |---|---|---|
 | 登入出現 Invalid credentials | 帳號沒建好，或沒勾 Auto Confirm | 回 Step 3.5 重檢；Users 列表看 confirmed 欄位 |
 | 登入成功但 profile 是空的 | trigger 沒建成功 | 重跑 Step 2 最後一段；到 Table Editor 看 `profiles` |
-| 登入後還是 Demo 模式 | `.env.local` 沒重讀 | 重啟 dev server（Ctrl-C 再 `pnpm dev`） |
+| 填了 `.env.local` 還是停在設定頁 | `.env.local` 沒重讀 | 重啟 dev server（Ctrl-C 再 `pnpm dev`） |
 | `select * from meals` 回出資料 | 角色還是 `postgres`，或 RLS 沒 enable | 角色切到 `anon` 再跑；仍有資料就執行 `alter table public.meals enable row level security;` |
 | 一直被登出 | session 沒刷新 | 確認 `proxy.ts` 有呼叫 `updateSession` |
 | 前端報 `supabase is not defined` | 環境變數名打錯 | 檢查拼字：`NEXT_PUBLIC_SUPABASE_URL` |

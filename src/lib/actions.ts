@@ -1,15 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
-import type { DailyLog, MealRecord, Profile } from "@/lib/types";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { seedState } from "@/lib/mock-data";
+import { redirect } from "next/navigation";
+import type { AppState, DailyLog, MealRecord, Profile } from "@/lib/types";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { dateKey } from "@/lib/date";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getSupabaseServer } from "@/lib/supabase/server";
+import { profileFromRow, profilePatchToRow, type ProfileRow } from "@/lib/profile-row";
 
 /**
- * 資料寫入動作（Server Actions）
+ * 資料讀寫（Server Actions）
  *
  * 為什麼用 Server Action 而不是 fetch /api/...？
  *  1. 不用自己寫 endpoint 跟打 JWT，Supabase SSR 的 cookie 自己會帶。
@@ -17,38 +18,24 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
  *  3. API key 與 service-role key 永遠不出現在瀏覽器——
  *     這是「為什麼 key 不能放在 NEXT_PUBLIC_」的活教材。
  *
- * 還沒接資料庫（Stage B）時：所有動作只更新 in-memory 種子資料，
- * 因此「重新整理會還原」——這正是 Stage C 要解決的問題。
+ * 所有資料都在 Supabase：沒設定就導到 /setup，沒登入就導到 /login。
+ * 不會退回任何假資料——畫面上的每個數字都是你自己的紀錄。
  */
 
-const DEMO_COOKIE = "health-twin-demo-v1";
-
-type SeedState = ReturnType<typeof seedState>;
-
-/** 把 demo 資料存在 cookie，讓 Stage B 也有「暫存」效果可示範 */
-async function loadDemoState(): Promise<SeedState> {
-  const jar = await cookies();
-  const raw = jar.get(DEMO_COOKIE)?.value;
-  if (raw) {
-    try {
-      return JSON.parse(raw) as SeedState;
-    } catch {
-      /* cookie 損壞就重置 */
-    }
-  }
-  return seedState();
+/** 已登入的 Supabase client；沒設定或沒登入就導走 */
+async function requireUser(): Promise<{ supabase: SupabaseClient; user: User }> {
+  if (!isSupabaseConfigured()) redirect("/setup");
+  const supabase = await getSupabaseServer();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  return { supabase, user };
 }
 
-async function saveDemoState(state: SeedState): Promise<void> {
-  const jar = await cookies();
-  jar.set(DEMO_COOKIE, JSON.stringify(state), {
-    httpOnly: true,
-    sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 7,
-    path: "/",
-  });
+function refresh(...paths: string[]) {
+  for (const path of ["/", "/records", "/stats", ...paths]) revalidatePath(path);
 }
-
 
 /**
  * 把照片傳到 Supabase Storage，回傳可公開讀取的路徑。
@@ -56,7 +43,6 @@ async function saveDemoState(state: SeedState): Promise<void> {
  * 【教學重點】為什麼不直接把 data URL 存進資料庫的 text 欄位？
  *  - 一張壓縮過的圖約 100-300KB，存成 text 會讓資料庫查詢變慢
  *  - Storage 的 RLS 與資料表的 RLS 是分開設定的，分開存才能分開管
- *  - demo 模式（沒接 Supabase）時這函式不會被呼叫，照片留在 data URL
  *
  * 【安全】路徑一定要包含 user_id，而且設成只有自己能讀。
  * 這裡的 bucket 是「公開讀取」沒錯，但路徑裡有 user_id，
@@ -90,167 +76,81 @@ async function uploadMealPhoto(
 }
 
 export async function addMeal(input: Omit<MealRecord, "id">) {
-  "use server";
-  if (isSupabaseConfigured()) {
-    const { getSupabaseServer } = await import("@/lib/supabase/server");
-    const supabase = await getSupabaseServer();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      // 照片有 data URL 才上傳 Storage；上傳成功就改存公開路徑
-      const photoPath = input.photo
-        ? (await uploadMealPhoto(supabase, user.id, input.photo)) ?? input.photo
-        : null;
+  const { supabase, user } = await requireUser();
 
-      await supabase.from("meals").insert({
-        user_id: user.id,
-        date: input.date,
-        time: input.time,
-        type: input.type,
-        name: input.name,
-        calories: input.calories,
-        protein: input.protein,
-        photo: photoPath,
-        note: input.note ?? null,
-      });
-      revalidatePath("/");
-      revalidatePath("/records");
-      revalidatePath("/stats");
-      return;
-    }
-  }
+  // 照片有 data URL 才上傳 Storage；上傳成功就改存公開路徑
+  const photoPath = input.photo
+    ? ((await uploadMealPhoto(supabase, user.id, input.photo)) ?? input.photo)
+    : null;
 
-  // Demo 模式：暫存進 cookie
-  const state = await loadDemoState();
-  await saveDemoState({
-    ...state,
-    meals: [
-      { ...input, id: `demo-${Date.now()}` },
-      ...state.meals,
-    ],
+  const { error } = await supabase.from("meals").insert({
+    user_id: user.id,
+    date: input.date,
+    time: input.time,
+    type: input.type,
+    name: input.name,
+    calories: input.calories,
+    protein: input.protein,
+    photo: photoPath,
+    note: input.note ?? null,
   });
-  revalidatePath("/");
-  revalidatePath("/records");
-  revalidatePath("/stats");
+  if (error) throw new Error(`餐點存檔失敗：${error.message}`);
+  refresh();
 }
 
 export async function removeMeal(id: string) {
-  "use server";
-  if (isSupabaseConfigured()) {
-    const { getSupabaseServer } = await import("@/lib/supabase/server");
-    const supabase = await getSupabaseServer();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("meals").delete().eq("id", id).eq("user_id", user.id);
-      revalidatePath("/");
-      revalidatePath("/records");
-      revalidatePath("/stats");
-      return;
-    }
-  }
-
-  const state = await loadDemoState();
-  await saveDemoState({ ...state, meals: state.meals.filter((m) => m.id !== id) });
-  revalidatePath("/");
-  revalidatePath("/records");
-  revalidatePath("/stats");
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("meals").delete().eq("id", id).eq("user_id", user.id);
+  if (error) throw new Error(`刪除餐點失敗：${error.message}`);
+  refresh();
 }
 
 export async function upsertLog(log: DailyLog) {
-  "use server";
-  if (isSupabaseConfigured()) {
-    const { getSupabaseServer } = await import("@/lib/supabase/server");
-    const supabase = await getSupabaseServer();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("daily_logs").upsert(
-        {
-          user_id: user.id,
-          date: log.date,
-          water: log.water,
-          steps: log.steps,
-          sleep: log.sleep,
-        },
-        { onConflict: "user_id,date" },
-      );
-      revalidatePath("/");
-      revalidatePath("/records");
-      revalidatePath("/stats");
-      return;
-    }
-  }
-
-  const state = await loadDemoState();
-  await saveDemoState({
-    ...state,
-    logs: [log, ...state.logs.filter((l) => l.date !== log.date)],
-  });
-  revalidatePath("/");
-  revalidatePath("/records");
-  revalidatePath("/stats");
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("daily_logs").upsert(
+    {
+      user_id: user.id,
+      date: log.date,
+      water: log.water,
+      steps: log.steps,
+      sleep: log.sleep,
+    },
+    { onConflict: "user_id,date" },
+  );
+  if (error) throw new Error(`生活紀錄存檔失敗：${error.message}`);
+  refresh();
 }
 
 export async function updateProfile(patch: Partial<Profile>) {
-  "use server";
-  if (isSupabaseConfigured()) {
-    const { getSupabaseServer } = await import("@/lib/supabase/server");
-    const supabase = await getSupabaseServer();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("profiles").update(patch).eq("id", user.id);
-      revalidatePath("/");
-      revalidatePath("/profile");
-      revalidatePath("/records");
-      revalidatePath("/stats");
-      return;
-    }
-  }
-
-  const state = await loadDemoState();
-  await saveDemoState({ ...state, profile: { ...state.profile, ...patch } });
-  revalidatePath("/");
-  revalidatePath("/profile");
-  revalidatePath("/records");
-  revalidatePath("/stats");
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase
+    .from("profiles")
+    .update(profilePatchToRow(patch))
+    .eq("id", user.id);
+  if (error) throw new Error(`個人檔案存檔失敗：${error.message}`);
+  refresh("/profile");
 }
 
-/** 供頁面讀資料用：有 DB client 且已登入 → DB；不然 → demo cookie 種子資料 */
-export async function loadState(): Promise<{
-  state: SeedState;
-  source: "db" | "demo";
-}> {
-  if (isSupabaseConfigured()) {
-    const { getSupabaseServer } = await import("@/lib/supabase/server");
-    const supabase = await getSupabaseServer();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      const [meals, logs, profiles] = await Promise.all([
-        supabase.from("meals").select("*").order("date", { ascending: false }),
-        supabase.from("daily_logs").select("*"),
-        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-      ]);
-      if (meals.data && logs.data && profiles.data) {
-        return {
-          state: {
-            profile: profiles.data as Profile,
-            meals: meals.data as MealRecord[],
-            logs: logs.data as DailyLog[],
-          },
-          source: "db",
-        };
-      }
-    }
+/** 供頁面與 API 讀資料：只讀已登入使用者自己的資料（RLS 保證） */
+export async function loadState(): Promise<AppState> {
+  const { supabase, user } = await requireUser();
+  const [meals, logs, profile] = await Promise.all([
+    supabase.from("meals").select("*").order("date", { ascending: false }),
+    supabase.from("daily_logs").select("*"),
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+  ]);
+
+  const failed = meals.error ?? logs.error ?? profile.error;
+  if (failed) throw new Error(`讀取資料失敗：${failed.message}`);
+  if (!profile.data) {
+    throw new Error(
+      "找不到這個帳號的個人檔案。請確認 001_init.sql 的 on_auth_user_created trigger 有建立，再重新建一次帳號。",
+    );
   }
 
-  const state = await loadDemoState();
-  return { state, source: "demo" };
+  return {
+    profile: profileFromRow(profile.data as ProfileRow),
+    meals: meals.data as MealRecord[],
+    logs: logs.data as DailyLog[],
+  };
 }

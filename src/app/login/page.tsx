@@ -9,12 +9,11 @@ import { LoginClient } from "@/components/app/LoginClient";
  * 【教學重點】已登入的人開 /login 直接導回首頁，
  * 這個判斷在 server 做，client 不需要先渲染再跳轉。
  *
- * 沒設定 Supabase 時，getSupabaseServer 會丟清楚的錯——
- * 這頁只在 Stage C 之後才該被開啟，沒開放時直接導回首頁。
+ * 沒設定 Supabase 時沒辦法登入，導到 /setup 說明要填什麼。
  */
 export default async function Page() {
   if (!isSupabaseConfigured()) {
-    redirect("/");
+    redirect("/setup");
   }
 
   const supabase = await getSupabaseServer();

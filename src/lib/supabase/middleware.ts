@@ -40,7 +40,7 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // 已接上 Supabase 但沒登入：一律送去登入頁，不顯示 Demo 資料。
+  // 沒登入：一律送去登入頁
   // /api 不轉址——前端 fetch 拿到一頁 HTML 只會更難除錯，讓 route 自己回錯誤。
   const path = request.nextUrl.pathname;
   if (!user && !path.startsWith("/login") && !path.startsWith("/api")) {

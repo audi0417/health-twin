@@ -17,7 +17,7 @@
 | 6 | 部署失敗 | Build / type error | [→](#6-部署失敗) |
 | 7 | 畫面全白 | 前端 JS error | [→](#7-畫面全白) |
 | 8 | 圖片不顯示（已上傳） | Storage RLS / URL | [→](#8-圖片不顯示已上傳) |
-| 9 | 重新整理資料就不見 | 還在 Demo 模式 | [→](#9-重新整理資料就不見) |
+| 9 | 重新整理資料就不見 | 寫入失敗或沒 revalidate | [→](#9-重新整理資料就不見) |
 | 10 | 中文變方塊 / 字體怪 | 字體 fallback | [→](#10-中文變方塊--字體怪) |
 
 ---
@@ -254,13 +254,11 @@ grep -A4 remotePatterns next.config.ts
 
 ## 9. 重新整理資料就不見
 
-**優先檢查**：你是不是還在「Demo 資料模式」
+**優先檢查**：寫入有沒有真的成功
 
-**判斷方式**：畫面上方有沒有黃色提示「Demo 資料模式」
-
-- **有提示**：還沒接上 Supabase，資料只存在 cookie。去 [03 Supabase](./03-Supabase_Prompt.md)
-  （接上 Supabase 之後，沒登入會直接被導到 `/login`，不會再看到 Demo 資料）
-- **沒提示但資料不見**：Server Action 的 `revalidatePath` 沒呼叫
+- 看 `pnpm dev` 的終端機（或 Vercel Runtime Logs）：寫入失敗會丟出
+  「餐點存檔失敗：...」這類錯誤，後面接的是 Supabase 回的原因（通常是 RLS 或欄位名稱）
+- Supabase → Table Editor 看那張表：有資料但畫面沒更新，是 `revalidatePath` 沒呼叫
 
 **檢查方式**：
 ```bash

@@ -7,8 +7,7 @@
  *          再用 Supabase 的 updateSession 寫回「刷新過的 session」。
  *  → 所以這份檔案只能在 async function 裡用（cookies() 是 async）。
  *
- * 這是 Stage C 的實作位置；Stage B 階段尚未有環境變數，
- * loadState()/actions 會自動 fallback 到 demo 資料，不會走到這裡。
+ * 還沒設定環境變數時，proxy 會先把頁面導到 /setup，不會走到這裡。
  */
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";

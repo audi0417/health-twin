@@ -2,10 +2,10 @@ import type { AppState } from "@/lib/types";
 import { dateKey, daysAgoKey } from "@/lib/date";
 
 /**
- * 種子資料（教學用假資料）
+ * 測試用假資料（只給 src/lib/__tests__ 用，App 本身不讀它）
  *
- * 使用時機：學員還沒建好 Supabase、或還沒登入時，畫面不能空白——
- * 先用這份資料讓整個 App 跑起來，等到 Stage C 接上資料庫再抽換。
+ * App 的資料全部來自 Supabase；這份資料讓規則引擎的單元測試
+ * 有一組固定、可預期的輸入。
  *
  * 課堂討論：為什麼日期要「相對於今天」動態算，而不寫死 2026-09-19？
  *  → 寫死的話，學員 clone 下來打開首頁，「今日」永遠是空的。

@@ -6,7 +6,7 @@
 並且搞懂「這個專案為什麼長這樣」。
 
 學完這份，你應該能：
-- 在本機打開 `http://localhost:3000`，看到完整五頁
+- 在本機打開 `http://localhost:3000`，看到「先接上 Supabase」的設定頁（第 3 堂接上資料庫後才會出現五頁）
 - 說出「Server Component / Client Component / Server Action」三者的差別
 - 知道 `.env.local` 裡哪些變數可以 `NEXT_PUBLIC_` 開頭、哪些**絕對不行**
 
@@ -46,7 +46,7 @@ health-twin/
 │  ├─ lib/
 │  │  ├─ types.ts                # 資料合約（前後端共用）
 │  │  ├─ date.ts                 # 日期字串工具
-│  │  ├─ mock-data.ts            # 種子資料
+│  │  ├─ mock-data.ts            # 單元測試用的假資料（App 不讀）
 │  │  ├─ suggestions.ts          # 規則引擎（無 AI 時的建議）
 │  │  ├─ image.ts                # 圖片壓縮
 │  │  ├─ ai.ts                   # AI 供應商小帽子（換廠商不用改程式）
@@ -86,8 +86,9 @@ health-twin/
 1. 確認 node 版本 >= 20，pnpm 已安裝（若無，提示我安裝）
 2. 執行 pnpm install
 3. 複製 .env.example 成 .env.local（先不填值，之後課堂會逐步填）
-4. 執行 pnpm dev，確認 http://localhost:3000 回 200
-5. 逐一打開 /、/records、/capture、/stats、/profile，確認每一頁都回 200
+4. 執行 pnpm dev，確認 http://localhost:3000 會導到 /setup，而 /setup 回 200
+5. 逐一打開 /、/records、/capture、/stats、/profile，確認每一頁都導到 /setup
+   （還沒設定 Supabase 時這是正確行為，不是錯誤）
 6. 執行 pnpm typecheck 與 pnpm test，兩個都要過
 
 回報給我：
@@ -113,7 +114,7 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-打開瀏覽器到 `http://localhost:3000`，你應該看到首頁的今日概況卡片。
+打開瀏覽器到 `http://localhost:3000`，你應該看到「先接上 Supabase」的設定頁。
 
 ```bash
 # 另開一個終端機
@@ -145,12 +146,11 @@ pnpm test        # 應該顯示全綠
 
 ## 驗收清單
 
-- [ ] `pnpm dev` 起來後，5 個頁面都回 200
+- [ ] `pnpm dev` 起來後，打開任何頁面都會導到 `/setup`
 - [ ] `pnpm typecheck` 無輸出
 - [ ] `pnpm test` 全綠
 - [ ] `.env.local` 存在，但**還沒填任何值**
-- [ ] 首頁看得到「今日概況」與「個人化建議」（用 demo 種子資料）
-- [ ] 頁面上方有黃色的「Demo 資料模式」提示——這是**正常**的，代表還沒接資料庫
+- [ ] 設定頁列出要填的兩個變數：`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - [ ] 你能指出 `src/app/(app)/page.tsx` 與 `src/components/app/DailySummary.tsx`
       哪一個是 Server Component、哪一個不是
 

@@ -12,15 +12,10 @@ import { loadState } from "@/lib/actions";
  * 比起放在數據頁更順。
  */
 export default async function Page() {
-  const { state, source } = await loadState();
+  const state = await loadState();
 
   return (
     <div className="flex flex-1 flex-col">
-      {source === "demo" && (
-        <div className="mx-5 mt-3 rounded-xl bg-clay/10 px-3 py-2 text-[11px] font-medium text-clay">
-          Demo 資料模式：還沒連上 Supabase，重新整理後會還原。
-        </div>
-      )}
       <RecordsClient state={state} />
       <ReviewCard range="weekly" />
     </div>
