@@ -54,7 +54,7 @@
 
 打開 Dashboard 左邊的 **SQL Editor** → New query，把下面整段貼進去執行。
 
-這份 SQL 就是 `supabase/migrations/001_init.sql` 的內容。
+這份 SQL 就是 `supabase/migrations/001_init.sql` 的內容（拿掉了教學註解）。
 
 ```sql
 -- ============================================
@@ -140,6 +140,29 @@ create policy "own logs (update)" on public.daily_logs
   for update using (auth.uid() = user_id);
 
 -- ============================================
+-- 照片 Storage：bucket 與資料夾層級的 RLS
+-- ============================================
+
+insert into storage.buckets (id, name, public)
+values ('meal-photos', 'meal-photos', true)
+on conflict (id) do nothing;
+
+-- 只有自己能上傳到自己的資料夾
+create policy "own photos (upload)" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'meal-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 只有自己能列出自己的檔案（不然別人可以列舉你的資料夾）
+create policy "own photos (list)" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'meal-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 只有自己能刪自己的照片
+create policy "own photos (delete)" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'meal-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ============================================
 -- 帳號建立時自動建一列 profile（帳號在後台手動建，見 Step 3.5）
 -- ============================================
 create or replace function public.handle_new_user()
@@ -170,8 +193,8 @@ create trigger on_auth_user_created
 - 資料庫的備份與流量都變大
 - demo 模式時它還會塞爆 cookie
 
-所以架構是：**圖存在 Storage，資料庫只存「指向它的路徑」**。
-這在所有「用戶上傳檔案」的應用裡都是同一個分工。
+所以架構是：**圖存在 Storage，資料庫只存指向它的路徑**。
+只要是使用者上傳檔案的應用，幾乎都這樣分工。
 
 ```ts
 // src/lib/actions.ts 裡的流程
@@ -189,7 +212,7 @@ Storage 的 policy 不是「每一列」，是**每一個檔案路徑**。所以
 {user_id}/meals/2026-09-20-1695234567890.jpg
 ```
 
-開頭一定要是 `user_id`——policy 才有東西可比對：
+開頭一定要是 `user_id`，policy 才有東西可比對：
 
 - **上傳**：`storage.foldername(name)[1] = auth.uid()` → 只能傳到自己的資料夾
 - **列出清單**：同上 → 別人無法列舉你的資料夾
@@ -219,27 +242,9 @@ Dashboard 左下 **Project Settings** → **API**，複製這兩個：
 
 ---
 
-## Step 4：測試 RLS 是否真的有效
-
-回到 SQL Editor，執行這段（**用 anon key 的身份**，不是管理員）：
-
-```sql
--- 這是「未登入的匿名訪客」看到的結果
-select * from public.meals;
-```
-
-**預期：0 列**（因為沒有登入，`auth.uid()` 是 null，policy 全部擋下）。
-
-如果回得出資料，代表 RLS 沒生效，回到 Step 2 檢查 `enable row level security`。
-
-> 這個測試是整堂課最重要的一個實驗：
-> **「鑰匙公開沒關係，因為門後還有鎖」**——鎖就是 RLS。
-
----
-
 ## Step 3.5：建立你的登入帳號（App 不開放註冊）
 
-這是個人用的 App，**App 裡沒有註冊流程**——少一個對外開放的入口，就少一個被濫用的面。
+這是個人用的 App，**App 裡沒有註冊流程**。少一個對外開放的入口，就少一個被濫用的地方。
 帳號直接在 Supabase 後台建一次就好：
 
 1. Dashboard 左邊 **Authentication** → **Users**
@@ -271,9 +276,28 @@ auth.users.password_hash  ← 存的是這個
 - **為什麼不自己雜湊？** 因為自己寫容易寫錯（用 MD5、鹽太短、重複用鹽）。
   交給 Auth 服務，雜湊、加鹽、鎖定濫用都在那一側，你沒有機會錯。
 
-> **課堂討論**：如果有人問你「密碼可以解開嗎」，答案是**不能**——
+> **課堂討論**：如果有人問你「密碼可以解開嗎」，答案是**不能**。
 > bcrypt 是單向的。登入時是把你輸入的密碼再雜湊一次，
 > 比對兩個 hash 是否相同，不是把存的東西解密。
+
+---
+
+## Step 4：測試 RLS 是否真的有效
+
+SQL Editor 預設用 `postgres` 角色執行，這個角色會**繞過 RLS**，用它測永遠看得到全部資料。
+所以先把 SQL Editor 的角色選單從 `postgres` 切到 `anon`（未登入的匿名訪客），再執行：
+
+```sql
+-- 這是「未登入的匿名訪客」看到的結果
+select * from public.meals;
+```
+
+**預期：0 列**（因為沒有登入，`auth.uid()` 是 null，policy 全部擋下）。
+
+如果回得出資料，代表 RLS 沒生效，回到 Step 2 檢查 `enable row level security`。
+
+> 這是整堂課最重要的實驗：鑰匙公開沒關係，因為門後還有鎖，鎖就是 RLS。
+> 測完記得把角色切回 `postgres`，不然之後貼 SQL 會因為權限不足失敗。
 
 ---
 
@@ -308,7 +332,7 @@ auth.users.password_hash  ← 存的是這個
 - [ ] SQL Editor 執行成功，三張表出現在 Table Editor
 - [ ] Storage 頁面出現 `meal-photos` bucket
 - [ ] RLS 三張表都是 `Enabled`
-- [ ] 匿名 `select * from meals` 回 0 列
+- [ ] 角色切到 `anon` 後，`select * from meals` 回 0 列
 - [ ] `.env.local` 填了 URL 與 anon key，**沒有** service_role key
 - [ ] 重啟 `pnpm dev` 後，首頁的「Demo 資料模式」黃色提示**消失**
 - [ ] 在後台 **Step 3.5** 建好帳號，App 登入頁能登入
@@ -326,10 +350,10 @@ auth.users.password_hash  ← 存的是這個
 | 登入出現 Invalid credentials | 帳號沒建好，或沒勾 Auto Confirm | 回 Step 3.5 重檢；Users 列表看 confirmed 欄位 |
 | 登入成功但 profile 是空的 | trigger 沒建成功 | 重跑 Step 2 最後一段；到 Table Editor 看 `profiles` |
 | 登入後還是 Demo 模式 | `.env.local` 沒重讀 | 重啟 dev server（Ctrl-C 再 `pnpm dev`） |
-| `select * from meals` 回出資料 | RLS 沒 enable | `alter table public.meals enable row level security;` |
+| `select * from meals` 回出資料 | 角色還是 `postgres`，或 RLS 沒 enable | 角色切到 `anon` 再跑；仍有資料就執行 `alter table public.meals enable row level security;` |
 | 一直被登出 | session 沒刷新 | 確認 `proxy.ts` 有呼叫 `updateSession` |
 | 前端報 `supabase is not defined` | 環境變數名打錯 | 檢查拼字：`NEXT_PUBLIC_SUPABASE_URL` |
-| 註冊收不到確認信 | Supabase 免費方案限制 | 到 Auth → Users 直接手動 Confirm |
+| 登入顯示 Email not confirmed | 建帳號時沒勾 Auto Confirm | 到 Authentication → Users 找到該帳號，手動 Confirm |
 
 ---
 

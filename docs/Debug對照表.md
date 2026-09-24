@@ -9,7 +9,7 @@
 
 | # | 症狀 | 最可能的原因 | 詳情 |
 |---|---|---|---|
-| 1 | 登入不了 / 一直轉圈 | Supabase redirect URL | [→](#1-登入不了--一直轉圈) |
+| 1 | 登入不了 / 一直轉圈 | 帳號沒建好或環境變數 | [→](#1-登入不了--一直轉圈) |
 | 2 | 資料讀不到（空白頁） | RLS policy | [→](#2-資料讀不到空白頁) |
 | 3 | 照片上傳失敗 / 不顯示 | Storage bucket policy | [→](#3-照片上傳失敗--不顯示) |
 | 4 | AI 沒回覆 / 500 | API Key 或 provider | [→](#4-ai-沒回覆--500) |
@@ -18,36 +18,36 @@
 | 7 | 畫面全白 | 前端 JS error | [→](#7-畫面全白) |
 | 8 | 圖片不顯示（已上傳） | Storage RLS / URL | [→](#8-圖片不顯示已上傳) |
 | 9 | 重新整理資料就不見 | 還在 Demo 模式 | [→](#9-重新整理資料就不見) |
-| 10 | 中文變方塵 / 字體怪 | 字體 fallback | [→](#10-中文變方塊--字體怪) |
+| 10 | 中文變方塊 / 字體怪 | 字體 fallback | [→](#10-中文變方塊--字體怪) |
 
 ---
 
 ## 1. 登入不了 / 一直轉圈
 
-**優先檢查**：Supabase 的 redirect URL 白名單
+這個 App 用帳號密碼登入（`signInWithPassword`），不經過重新導向。
+所以先查帳號與環境變數，redirect 白名單放最後。
 
-**本機**：Supabase Dashboard → Authentication → URL Configuration
-- Site URL 是不是 `http://localhost:3000`？
-- Redirect URLs 有沒有 `http://localhost:3000/**`？
+**優先檢查**：帳號有沒有建好、有沒有 Confirm
 
-**部署後**：
-- Site URL 要改成 `https://你的專案.vercel.app`
-- Redirect URLs 加 `https://你的專案.vercel.app/**` 與 `https://*-你的專案.vercel.app/**`
-  （後者是 Vercel preview 部署的網址）
+- Supabase Dashboard → Authentication → Users，看帳號在不在、
+  有沒有 `Confirmed at`（沒 confirm 就登不進去；
+  後台手動建的記得勾 Auto Confirm User）
+- 登入頁的錯誤訊息：`Invalid login credentials` 是帳密錯，
+  `Email not confirmed` 是沒 Confirm
 
-**檢查指令**：
+**再檢查環境變數**：
 ```bash
-# 確認環境變數設了
-grep SUPABASE_URL .env.local    # 應該有值
-grep SUPABASE_URL .env.local    # 確認不是 NEXT_PUBLIC_SUPABASE_URL 打錯字
+# 兩個變數名都要完整出現，而且 = 後面有值
+grep -E "^NEXT_PUBLIC_SUPABASE_(URL|ANON_KEY)=" .env.local | cut -d= -f1
 ```
+線上環境則到 Vercel → Settings → Environment Variables 看這兩個有沒有設。
 
 **還是不行**：
 - DevTools → Application → Cookies，看有沒有 `sb-*-auth-token`
 - DevTools → Network，找到 auth 的請求，看 response 的錯誤訊息
-- Supabase Dashboard → Authentication → Users，看帳號有沒有建成功、
-  有沒有顯示 `Confirmed at`（沒 confirm 就登不進去；
-  後台手動建的記得勾 Auto Confirm User）
+- 重設密碼信或確認信的連結開錯網址：Supabase Dashboard →
+  Authentication → URL Configuration，Site URL 改成你現在用的網址
+  （本機 `http://localhost:3000`，部署後 `https://你的專案.vercel.app`）
 
 ---
 
@@ -58,7 +58,8 @@ grep SUPABASE_URL .env.local    # 確認不是 NEXT_PUBLIC_SUPABASE_URL 打錯�
 **最快的測試**：Supabase SQL Editor 跑
 
 ```sql
--- 用「你登入後的身份」跑這個（在 Table Editor 或 SQL Editor）
+-- SQL Editor 預設的 postgres 角色會繞過 RLS，
+-- 先把角色選單切到 authenticated，並選你自己的帳號，再跑：
 select * from public.meals;
 
 -- 預期：只看得到你自己的資料
@@ -81,13 +82,9 @@ alter table public.meals enable row level security;
 你的 policy 寫錯了。對照 [03 Supabase](./03-Supabase_Prompt.md) Step 2 的
 policy，特別注意 `using (auth.uid() = user_id)` 有沒有寫。
 
-**檢查指令**：
-```bash
-# 前端有沒有拿到 user
-pnpm dev
-# 打開頁面，DevTools → Console：
-# 貼上 supabase.auth.getUser() 看有沒有 user
-```
+**確認前端有登入**：
+DevTools → Application → Cookies，有 `sb-*-auth-token` 代表 session 在。
+沒有的話，是登入問題，回到 #1。
 
 ---
 
@@ -113,7 +110,7 @@ pnpm dev
 ```
 
 **上傳失敗的症狀**：照片沒了，但**餐點紀錄還在**。
-這是刻意的——`uploadMealPhoto` 失敗時回 null，不讓照片害整筆紀錄存不進去。
+這是刻意的：`uploadMealPhoto` 失敗時回 null，不讓照片害整筆紀錄存不進去。
 所以照片不見時先查：紀錄在不在？在的話就是 Storage 的問題，不是寫入的問題。
 
 **常見坑**：
@@ -129,12 +126,12 @@ pnpm dev
 **優先檢查**：API Key 與 provider 設定
 
 ```bash
-# 確認有設（不要印出值，只確認存在）
-test -n "$OPENAI_API_KEY" && echo "OPENAI 有設" || echo "OPENAI 沒設"
-test -n "$ANTHROPIC_API_KEY" && echo "ANTHROPIC 有設" || echo "ANTHROPIC 沒設"
-test -n "$GOOGLE_GENERATIVE_AI_API_KEY" && echo "GOOGLE 有設" || echo "GOOGLE 沒設"
-echo "provider = $AI_MODEL_PROVIDER"
+# 只印變數名、不印值。= 後面是空的不算有設
+grep -E "^(OPENAI_API_KEY|ANTHROPIC_API_KEY|GOOGLE_GENERATIVE_AI_API_KEY)=.+" .env.local | cut -d= -f1
+grep "^AI_MODEL_PROVIDER=" .env.local
 ```
+注意 `.env.local` 只有 Next.js 會讀，終端機的 shell 讀不到，
+所以別用 `echo $OPENAI_API_KEY` 檢查，那永遠是空的。
 
 **常見狀況**：
 
@@ -162,10 +159,12 @@ pnpm dev
 **優先檢查**：Vercel 環境變數
 
 `.env.local` **不會**自動上傳。Vercel → Settings →
-Environment Variables，對照 `.env.example` 全部設一次。
+Environment Variables，要再設一次。
 
 **檢查方式**：
-- Vercel Dashboard → Settings → Environment Variables，數量與名字要跟 `.env.example` 一致
+- Vercel Dashboard → Settings → Environment Variables，至少要有 Supabase 的兩個，
+  加上你用的那一家 AI Key（和 `AI_MODEL_PROVIDER`），名字要跟 `.env.example` 一字不差
+- 改完環境變數要到 Deployments 按 Redeploy，舊的部署不會自動拿到新值
 - 部署後到 Runtime Logs 看有沒有 `undefined` 相關錯誤
 
 **其他差異**：
@@ -201,6 +200,15 @@ pnpm build       # 必過
 ```
 
 > 本機 build 過了，Vercel 才有可能是「環境差異」（見 #5）。
+
+**push 了，Vercel 卻完全沒有新部署**（連失敗紀錄都沒有）：
+問題不在程式，而是 Vercel 沒收到通知。依序檢查：
+1. Vercel 上有沒有 Import 過這個 repo
+2. GitHub → Settings → Applications → Vercel → Configure，
+   Repository access 有沒有包含這個 repo（私有 repo 最常卡這裡）
+3. Vercel 專案 Settings → Git 的 Production Branch 是不是你 push 的分支
+
+詳見 [08 部署](./08-部署_Prompt.md)。
 
 ---
 
@@ -238,7 +246,7 @@ pnpm dev
 
 **檢查指令**：
 ```bash
-# 確認 next.config.ts 有允許 supabase網域
+# 確認 next.config.ts 有允許 supabase 網域
 grep -A4 remotePatterns next.config.ts
 ```
 

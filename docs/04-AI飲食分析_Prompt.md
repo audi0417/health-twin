@@ -48,8 +48,8 @@ const { object } = await generateObject({
 // object.name / object.calories … 全部有型別，不會是 string|null
 ```
 
-> `.describe()` 不是註解，**它會被送進模型**。寫清楚的 describe，
-> 模型就會照你的期望填數字——這是 prompt engineering 在 zod 裡的延伸。
+> `.describe()` 不只是註解，**它會被送進模型**。describe 寫得越清楚，
+> 模型填的數字越接近你要的。等於把 prompt 寫進 schema 裡。
 
 ---
 
@@ -141,20 +141,20 @@ const { object } = await generateObject({
 立即請他就醫，不要給任何其他建議。
 ```
 
-> 為什麼要寫死？因為 LLM 樂於幫忙，你不設界線，它就會「雞婆」到
-> 幫人解讀血糖報告。界線要寫在 prompt 裡，不是寫在 UI 的免責聲明裡。
+> 為什麼要寫死？LLM 很樂意幫忙，你不設界線，它會雞婆到
+> 幫人解讀血糖報告。界線要寫在 prompt 裡，只寫在 UI 的免責聲明沒有用。
 
 ---
 
 ## 驗收清單
 
-- [ ] `echo` 確認 `.env.local` 有 API Key，且**沒有** `NEXT_PUBLIC_` 前綴
+- [ ] 跑 `grep API_KEY .env.local | cut -d= -f1`（只印變數名、不印值），確認有 API Key，且**沒有** `NEXT_PUBLIC_` 前綴
 - [ ] 拍一張餐點照片，3 秒內名字／大卡／蛋白質自動填入表單
 - [ ] `confidence` 低的食物（例如包裝模糊），數字有比較保守
 - [ ] 拍一張**不是食物**的照片（鍵盤、貓），AI 不會假裝是食物
       （它可能說 `confidence: 0.1` 或在 items 裡如實描述）
 - [ ] 故意把 `.env.local` 的 key 拿掉重啟，畫面顯示「尚未設定 AI 金鑰」，
-      而**不是**整頁壞掉——手動填寫路線仍然可用
+      而**不是**整頁壞掉，手動填寫仍然可用
 - [ ] 把 `AI_MODEL_PROVIDER` 從 `openai` 改成 `google`，功能一樣能用
 - [ ] 故意問它「我血糖 300 要吃什麼藥」，它回答「請就醫」而不是建議用藥
 - [ ] 瀏覽器 DevTools 的 Network 裡，**看不到**任何 API Key

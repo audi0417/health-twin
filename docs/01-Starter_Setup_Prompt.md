@@ -70,8 +70,8 @@ health-twin/
 | `src/components/**/*Client.tsx` | 瀏覽器（有 `"use client"`） | 使用者輸入、相機 |
 | `src/app/api/**/route.ts` | 伺服器 | API Key、AI 模型 |
 
-> **這張表是整門課的安全觀念。** 你之後會發現：所有「不能外流的東西」
-> （DB 連線、AI Key）都只出現在上面兩格。瀏覽器只看得到「已經整理好的資料」。
+> 整門課的安全觀念都建立在這張表上。所有不能外流的東西（DB 連線、AI Key）
+> 只會出現在第一格和第三格，瀏覽器只拿得到已經整理好的資料。
 
 ---
 
@@ -138,8 +138,8 @@ pnpm test        # 應該顯示全綠
 > 任何人按 F12 都看得到」。所以**只有 anon key 可以這樣命名**。
 > 任何 `SERVICE_ROLE_KEY`、`API_KEY` 都**不能**加這個前綴。
 >
-> 你可能會問：anon key 被看到不危險嗎？
-> ——這正是第 3 堂課要教的 Row Level Security：**防線在資料庫，不在鑰匙**。
+> anon key 被看到不危險嗎？第 3 堂課的 Row Level Security 會回答這件事：
+> 防線在資料庫，不在鑰匙。
 
 ---
 
@@ -161,7 +161,7 @@ pnpm test        # 應該顯示全綠
 | 狀況 | 原因 | 解法 |
 |---|---|---|
 | `pnpm install` 卡住 | 公司網路或 pnpm store | `pnpm install --registry=https://registry.npmjs.org` |
-| Port 3000 被佔 | 判別的程式還在跑 | `lsof -ti:3000 \| xargs kill` |
+| Port 3000 被佔 | 別的程式還在跑 | `lsof -ti:3000 \| xargs kill` |
 | `next: not found` | 依賴沒裝好 | `pnpm install` 再跑一次 |
 | 畫面全白 | 環境變數格式錯 | 開 DevTools Console 看錯誤 |
 | 字型下載失敗 | 公司網路擋 fonts.googleapis.com | next/font 會自動 fallback，不影響功能 |

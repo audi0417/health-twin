@@ -35,7 +35,16 @@
 2. 到 [vercel.com](https://vercel.com/) → New Project → Import 你的 repo
 3. Framework Preset 會自動選 `Next.js`；Build Command 已經是 `next build`，不用改
 4. **先別按 Deploy**，先去設環境變數（下一步）
-5. 之後每次 `git push`，Vercel 自動重新部署
+5. 之後每次 `git push` 到 `main`，Vercel 自動重新部署
+
+> **push 了但 Vercel 沒反應？** 自動部署要三件事同時成立：
+> - Vercel 上真的有 Import 過這個 repo（只登入 Vercel 不算）
+> - Vercel 的 GitHub App 有權限讀這個 repo。私有 repo 最常卡在這裡：
+>   GitHub → Settings → Applications → Vercel → Configure，
+>   Repository access 若是「Only select repositories」，要把這個 repo 加進去
+> - 你 push 的分支是 Vercel 專案的 Production Branch（Settings → Git，預設 `main`）
+>
+> 三件都對，每次 push 後 GitHub 的 commit 旁邊會出現 Vercel 的狀態圖示。沒有圖示，代表 Vercel 根本沒收到通知。
 
 > **為什麼建議私有 repo？**
 > 雖然程式碼裡沒有鑰匙（都在環境變數），但 repo 公開等於把你的
@@ -89,9 +98,8 @@ Vercel 網頁上直接拖專案資料夾。不推薦，因為沒有版本控制�
 | Anthropic | `ANTHROPIC_API_KEY` | `anthropic` |
 | Google | `GOOGLE_GENERATIVE_AI_API_KEY` | `google` |
 
-> **絕對不要**勾到 `NEXT_PUBLIC_` 的那兩個又把它們當成秘密——
-> 名字就告訴你了，它們會被放進前端的 JS 裡。它們**本來就是公開的**（anon key），
-> 安全靠 RLS，不靠「別人不知道這串字」。
+> `NEXT_PUBLIC_` 開頭的兩個值會被打包進前端 JS，**本來就是公開的**（anon key），
+> 安全靠 RLS，不靠別人不知道這串字。反過來，AI 的 Key 絕對不能加 `NEXT_PUBLIC_`。
 
 ### 推上 GitHub 前：自己掃一次
 
@@ -111,7 +119,9 @@ Supabase Dashboard → Authentication → URL Configuration：
   - `https://你的專案.vercel.app/**`
   - `http://localhost:3000/**`（本機開發還要用）
 
-> 沒加這個，部署後登入會卡在「重新導向失敗」。
+> 這個 App 用帳號密碼登入，登入本身不經過重新導向，所以沒設也能登入。
+> 但 Supabase 寄出的信（重設密碼、確認信）會用 Site URL 當連結，
+> 之後加 magic link 或 Google 登入也會用到白名單，趁部署時一起設好。
 
 ---
 
@@ -161,7 +171,7 @@ git push git@github.com:你的帳號/health-twin.git HEAD:main
 |---|---|---|
 | 跑五項檢查 | 3 分 | 「紅的在這裡修，比在 Vercel 上修快十倍」 |
 | 建 GitHub repo 並推 | 4 分 | 私有 repo；順便秀 `.env.local` 有被 ignore |
-| Vercel Import | 3 分 | Framework Presset 自動選 Next.js |
+| Vercel Import | 3 分 | Framework Preset 自動選 Next.js |
 | 設環境變數 | 5 分 | **這裡是整段的重點**：講 anon key 為什麼可以公開 |
 | 按 Deploy + 開網址 | 3 分 | 通常 build 要 1-2 分鐘，這時候講 Supabase URL 白名單 |
 | 手機打開 | 2 分 | 加到主畫面 |
@@ -213,12 +223,12 @@ git push git@github.com:你的帳號/health-twin.git HEAD:main
 
 ## 驗收清單
 
-- [ ] 五項部署前檢查（check-secrets / typecheck / test / build）全部綠燈
+- [ ] 五項部署前檢查（check-ignore / check-secrets / typecheck / test / build）全部綠燈
 - [ ] Vercel 部署成功，Status 是 Ready
 - [ ] 打開 `https://你的專案.vercel.app`，畫面不是錯誤頁
 - [ ] **環境變數在 Vercel 上有設**（不是只靠 `.env.local`）
 - [ ] Supabase 的 Site URL 與 Redirect URLs 有改
-- [ ] 手機上能登入（Supabase redirect URL 有加白名單）
+- [ ] 手機上能登入
 - [ ] 手機上拍照 → AI 預填 → 儲存，整個流程跑得完
 - [ ] Vercel 的 Build Logs 沒有紅字 error
 - [ ] 手機上加到主畫面，打開是全螢幕
@@ -232,7 +242,9 @@ git push git@github.com:你的帳號/health-twin.git HEAD:main
 | 狀況 | 原因 | 解法 |
 |---|---|---|
 | 本機 OK、線上 500 | 環境變數沒設 | Vercel → Settings → Environment Variables |
-| 登入後跳錯頁 | Supabase redirect 沒設 | Authentication → URL Configuration 加 redirect URLs |
+| push 後 Vercel 沒有新部署 | Vercel 沒讀取這個 repo 的權限，或 push 的不是 Production Branch | 見上方「push 了但 Vercel 沒反應？」 |
+| 線上登入失敗 | 帳號沒建或沒 Confirm；或 Supabase 兩個變數沒設 | 見 [03](./03-Supabase_Prompt.md) Step 3.5；Vercel 環境變數 |
+| 重設密碼信的連結開到 localhost | Supabase Site URL 還是本機 | Authentication → URL Configuration 改 Site URL |
 | 圖片上傳後不顯示 | Supabase Storage policy | 見 [Debug 對照表](./Debug對照表.md) |
 | Build 失敗：Type error | 本機沒跑過 build | 本機先 `pnpm build` 修完再 push |
 | 部署後字體不見 | next/font 的 fallback 有作用但你看不出來 | 檢查 Network 有沒有載到 font 檔 |
