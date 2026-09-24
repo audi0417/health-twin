@@ -36,7 +36,19 @@ export async function updateSession(request: NextRequest) {
   );
 
   // 這一行不能省：getUser() 會順便觸發 token 刷新
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // 已接上 Supabase 但沒登入：一律送去登入頁，不顯示 Demo 資料。
+  // /api 不轉址——前端 fetch 拿到一頁 HTML 只會更難除錯，讓 route 自己回錯誤。
+  const path = request.nextUrl.pathname;
+  if (!user && !path.startsWith("/login") && !path.startsWith("/api")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
 
   return supabaseResponse;
 }

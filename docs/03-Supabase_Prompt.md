@@ -362,7 +362,7 @@ select * from public.meals;
 - [ ] RLS 三張表都是 `Enabled`
 - [ ] 角色切到 `anon` 後，`select * from meals` 回 0 列
 - [ ] `.env.local` 填了 URL 與 anon key，**沒有** service_role key
-- [ ] 重啟 `pnpm dev` 後，首頁的「Demo 資料模式」黃色提示**消失**
+- [ ] 重啟 `pnpm dev` 後打開首頁，會被**導到登入頁**（接上 Supabase 之後，沒登入就看不到 Demo 資料）
 - [ ] 在後台 **Step 3.5** 建好帳號，App 登入頁能登入
 - [ ] 登入後，個人檔案頁的暱稱能存起來（重新整理還在）
 - [ ] 在紀錄頁新增一餐，重新整理後還在

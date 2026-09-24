@@ -267,7 +267,7 @@ git push git@github.com:你的帳號/health-twin.git HEAD:main
 | 狀況 | 原因 | 解法 |
 |---|---|---|
 | 本機 OK、線上 500 | 環境變數沒設 | Vercel → Settings → Environment Variables |
-| 裝完整合，線上還是「Demo 資料模式」 | 還沒登入，或還沒 Redeploy | 先開 `/login`：看得到登入表單代表 Supabase 已接上，登入即可；被導回首頁代表變數沒讀到，去 Redeploy |
+| 裝完整合，線上還是「Demo 資料模式」 | 部署沒讀到 Supabase 變數 | 接上 Supabase 後，沒登入會直接被導到 `/login`；還看得到 Demo 代表變數沒讀到，去 Deployments → Redeploy |
 | 按完 Connect project 畫面卡住 | 彈出視窗等著被關掉 | 直接關掉那個分頁，到 Vercel 的 Environment Variables 確認變數有寫入 |
 | push 後 Vercel 沒有新部署 | Vercel 沒讀取這個 repo 的權限，或 push 的不是 Production Branch | 見上方「push 了但 Vercel 沒反應？」 |
 | 線上登入失敗 | 帳號沒建或沒 Confirm；或 Supabase 兩個變數沒設 | 見 [03](./03-Supabase_Prompt.md) Step 3.5；Vercel 環境變數 |

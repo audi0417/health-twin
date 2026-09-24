@@ -62,7 +62,7 @@ export function LoginClient() {
         登入後，紀錄會存在你自己的 Supabase 專案。
       </p>
 
-      <form onSubmit={void submit} className="mt-6 space-y-3">
+      <form onSubmit={(e) => void submit(e)} className="mt-6 space-y-3">
         <div className="relative">
           <Mail className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
           <input
