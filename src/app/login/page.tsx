@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { LoginClient } from "@/components/app/LoginClient";
 
 /**
@@ -12,10 +13,7 @@ import { LoginClient } from "@/components/app/LoginClient";
  * 這頁只在 Stage C 之後才該被開啟，沒開放時直接導回首頁。
  */
 export default async function Page() {
-  if (
-    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  ) {
+  if (!isSupabaseConfigured()) {
     redirect("/");
   }
 

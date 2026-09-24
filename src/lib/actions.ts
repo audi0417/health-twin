@@ -6,6 +6,7 @@ import type { DailyLog, MealRecord, Profile } from "@/lib/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { seedState } from "@/lib/mock-data";
 import { dateKey } from "@/lib/date";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 /**
  * 資料寫入動作（Server Actions）
@@ -48,8 +49,6 @@ async function saveDemoState(state: SeedState): Promise<void> {
   });
 }
 
-const isSupabaseConfigured = (): boolean =>
-  Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
 /**
  * 把照片傳到 Supabase Storage，回傳可公開讀取的路徑。

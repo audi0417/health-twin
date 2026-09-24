@@ -26,6 +26,7 @@ const SECRET_PATTERNS = [
   { name: "Anthropic API Key", re: /sk-ant-[A-Za-z0-9-]{20,}/ },
   { name: "Google API Key", re: /AIza[A-Za-z0-9_-]{30,}/ },
   { name: "Supabase service_role JWT", re: /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/ },
+  { name: "Supabase secret key", re: /sb_secret_[A-Za-z0-9_-]{20,}/ },
   { name: "Supabase 連線字串（含密碼）", re: /postgres:\/\/[^:\s]+:[^@\s]+@/ },
 ];
 
@@ -33,6 +34,7 @@ const SECRET_PATTERNS = [
 const PUBLIC_OK = new Set([
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", // Vercel × Supabase 整合寫入的名字
 ]);
 
 // 嚴格禁止出現在 NEXT_PUBLIC_ 的敏感字眼
@@ -42,6 +44,7 @@ const SENSITIVE_WORDS = [
   "GOOGLE_GENERATIVE_AI_API_KEY",
   "SUPABASE_SERVICE_ROLE",
   "SERVICE_ROLE",
+  "SUPABASE_SECRET_KEY", // 整合寫入的新版 service_role
 ];
 
 let problems = [];

@@ -8,10 +8,11 @@
  * 這是第 3 堂課的主題。
  */
 import { createBrowserClient } from "@supabase/ssr";
+import { getSupabasePublicKey, getSupabaseUrl } from "./env";
 
 export function getSupabaseBrowser() {
   return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    getSupabaseUrl()!,
+    getSupabasePublicKey()!,
   );
 }
