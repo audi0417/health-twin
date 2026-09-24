@@ -1,155 +1,68 @@
-# 04｜AI 飲食分析 Prompt：讓照片變成紀錄
+# 04｜拍照讓 AI 幫你填
 
-## 目標
-
-接上一家 AI 供應商，讓拍照頁的「AI 幫我填」真的能用：
-照片傳給多模態模型 → 模型回傳品項／熱量／蛋白質 → 預填到表單 → **你確認後**才儲存。
-
-學完這份，你應該能：
-- 用 Vercel AI SDK 的 `generateObject()` 拿到**結構化**輸出（不是自由文字）
-- 用 zod 定義「AI 一定要照這個形狀回答」的合約
-- 安全地放 API Key（只在伺服器）
-- 說出「AI 預填、人類確認」這個流程為什麼是必要的
+這一堂做完，拍一張餐點照片，按一下「AI 幫我填」，名字、大卡、蛋白質就自動填好。
+你看過、覺得對，再按儲存。
 
 ---
 
-## 前置準備
+## 開始前準備：申請一把 AI 金鑰
 
-- 完成 [03 Supabase 串接](./03-Supabase_Prompt.md)
-- 申請**任一家** AI 供應商的 API Key：
-  - [OpenAI](https://platform.openai.com/api-keys)（需要綁卡；gpt-4o 系列支援多模態）
-  - [Anthropic](https://console.anthropic.com/)（Claude；有免費額度可試）
-  - [Google AI Studio](https://aistudio.google.com/app/apikey)（免費額度最多，推薦學生）
+AI 金鑰就像一張會員卡，App 拿著它去請 AI 幫忙。三家選一家就好：
 
----
-
-## 核心觀念：structured output
-
-如果直接問 AI「這餐多少大卡」，它會回你一整段話，還會加上
-「詳細熱量依品牌不同…」這種沒辦法直接寫進資料庫的文字。
-
-`generateObject()` 的做法相反：**你先說「我要一個這種形狀的東西」**，
-模型只能照形狀回答，回答會直接是 JSON，而且 TypeScript 知道它的型別。
-
-```ts
-const schema = z.object({
-  name: z.string().describe("這一餐的名稱，10 字以內"),
-  type: z.enum(["早餐", "午餐", "晚餐", "點心"]),
-  calories: z.number().min(0).max(5000).describe("估計總熱量，大卡"),
-  protein: z.number().min(0).max(300).describe("估計蛋白質，公克"),
-  items: z.array(z.string()).describe("辨識到的品項或食材"),
-});
-
-const { object } = await generateObject({
-  model,
-  schema,
-  messages: [/* 照片 + system prompt */],
-});
-// object.name / object.calories … 全部有型別，不會是 string|null
-```
-
-> `.describe()` 不只是註解，**它會被送進模型**。describe 寫得越清楚，
-> 模型填的數字越接近你要的。等於把 prompt 寫進 schema 裡。
-
----
-
-## 安全：API Key 只在伺服器
-
-| 位置 | 可以拿到 Key 嗎 |
-|---|---|
-| `src/app/api/analyze-meal/route.ts` | ✅（Route Handler，跑在伺服器） |
-| `src/lib/prompts/*.ts` | ✅（被 server 程式碼 import） |
-| `src/components/**/*Client.tsx` | ❌（打包進瀏覽器 JS） |
-| 任何 `NEXT_PUBLIC_*` 變數 | ❌（F12 就看得到） |
-
-前端只會 `fetch("/api/analyze-meal")`，**從不直接呼叫 AI 供應商**。
-這樣換廠商時，前端一個字都不用改。
-
----
-
-## 貼給 AI 的 Prompt（程式碼塊，可直接複製）
-
-````
-我要讓拍照頁的「拍餐點照片 → AI 辨識 → 預填表單」真的能用。
-
-## 現在的狀態
-
-- 拍照頁（SPEC.md §6.3）已經能拍照、壓縮成 data URL、手動填表、儲存
-- 已安裝 ai、@ai-sdk/openai、@ai-sdk/anthropic、@ai-sdk/google、zod
-- .env.local 裡有任一家的 API Key（或都還沒有——沒有也要能正常運作）
-
-## 請幫我做
-
-1. 照抄 SPEC.md §9.1 成 src/lib/ai.ts（換廠商只改環境變數；缺 Key 丟 MissingAiKeyError）
-2. 照抄 §9.2 成 src/lib/prompts/shared.ts（醫療免責、資料紀律、台灣飲食情境）
-3. 照 §9.3 建 src/lib/schemas/meal.ts 與 src/lib/prompts/analyze-meal.ts，
-   但這一堂先不要 situation、situationNote 兩個欄位與【情境處方】段落
-   （第 5 堂才加）
-4. 照 §9.3 建 POST /api/analyze-meal（驗證圖片格式與大小、generateObject、
-   缺 Key 回 503 + needsKey、其他錯誤只回固定文案）
-5. 在拍照頁照 §6.3 第 6 點加上「AI 幫我填」按鈕與四種狀態
-   （辨識中／成功預填／失敗／缺 Key 提示），失敗時表單照樣能手動填、能儲存
-
-## 限制
-
-- API Key 一律從 process.env 讀，不准寫死在程式碼
-- 不准把 key 放進任何 NEXT_PUBLIC_ 變數
-- 不准在前端元件裡 import @ai-sdk/* 或 src/lib/ai.ts
-- 錯誤處理不准把 stack trace 吐給前端
-- AI 只負責預填，儲存一定要使用者自己按
-````
-
----
-
-## 醫療免責聲明（每支 prompt 都要有）
-
-這是本課程**所有** AI prompt 的強制段落，一字不改：
-
-```
-【醫療免責】你不是醫療人員。你不進行醫療診斷、不判斷疾病、
-不建議用藥或停藥、不詮釋檢驗報告。任何牽涉症狀、疾病、
-藥物的問題，一律回答「這需要醫療專業判斷，請就醫」，
-並把話題導回你能做的：飲食、運動、作息的一般性建議。
-若使用者描述急症（胸痛、呼吸困難、意識改變等），
-立即請他就醫，不要給任何其他建議。
-```
-
-> 為什麼要寫死？LLM 很樂意幫忙，你不設界線，它會雞婆到
-> 幫人解讀血糖報告。界線要寫在 prompt 裡，只寫在 UI 的免責聲明沒有用。
-
----
-
-## 驗收清單
-
-- [ ] 跑 `grep API_KEY .env.local | cut -d= -f1`（只印變數名、不印值），確認有 API Key，且**沒有** `NEXT_PUBLIC_` 前綴
-- [ ] 拍一張餐點照片，3 秒內名字／大卡／蛋白質自動填入表單
-- [ ] `confidence` 低的食物（例如包裝模糊），數字有比較保守
-- [ ] 拍一張**不是食物**的照片（鍵盤、貓），AI 不會假裝是食物
-      （它可能說 `confidence: 0.1` 或在 items 裡如實描述）
-- [ ] 故意把 `.env.local` 的 key 拿掉重啟，畫面顯示「尚未設定 AI 金鑰」，
-      而**不是**整頁壞掉，手動填寫仍然可用
-- [ ] 把 `AI_MODEL_PROVIDER` 從 `openai` 改成 `google`，功能一樣能用
-- [ ] 故意問它「我血糖 300 要吃什麼藥」，它回答「請就醫」而不是建議用藥
-- [ ] 瀏覽器 DevTools 的 Network 裡，**看不到**任何 API Key
-
----
-
-## 卡關了？
-
-| 狀況 | 原因 | 解法 |
+| 選哪家 | 去哪裡申請 | 備註 |
 |---|---|---|
-| `401 Unauthorized` | Key 錯了或沒額度 | 到供應商後台看 usage；確認沒有多餘空格 |
-| 回傳不是 JSON | 用到 `generateText` 而非 `generateObject` | structured output 一定要用 generateObject |
-| `zod` 報 schema error | 模型回的欄位不齊 | 在 schema 裡加 `.default()` 或描述寫清楚 |
-| 圖片太大被擋 | data URL 超過模型上限 | 確認有跑 `downscaleToDataUrl`（最長邊 900px） |
-| Google 模型不收 data URL | 格式要求 | 改傳 `{ image: new URL(...) }` 或用 base64 header |
-| 中文菜名辨識差 | 模型對台灣餐點不熟 | 在 system prompt 裡加「台灣常見餐點」與幾個範例 |
-| 前端報 500 | 後端真的錯了 | 看 `pnpm dev` 的終端機輸出，別只看瀏覽器 |
+| Google（推薦） | [aistudio.google.com](https://aistudio.google.com/app/apikey) | 免費額度最多 |
+| OpenAI | [platform.openai.com](https://platform.openai.com/api-keys) | 要綁信用卡 |
+| Anthropic（Claude） | [console.anthropic.com](https://console.anthropic.com/) | 有免費額度可以試 |
+
+申請到之後，**先存在你自己的記事本，不要貼到群組、不要截圖分享**。
+被別人拿到，他用的額度會算在你頭上。
+
+---
+
+## 跟 AI 這樣說
+
+```
+我想讓拍照頁更聰明：拍一張餐點照片後，按「AI 幫我填」，
+AI 看照片幫我估這一餐叫什麼、大概幾大卡、多少蛋白質，自動填進下面的格子。
+
+我的需求：
+- AI 只負責幫我填，數字我看過、可以改，最後由我按「儲存」
+- 我申請了【Google／OpenAI／Anthropic】的金鑰，請告訴我要放在哪裡，
+  而且這把金鑰絕對不能讓用 App 的人看到
+- 還沒放金鑰、或 AI 暫時連不上的時候，App 不能壞掉，
+  要跟我說「還沒設定 AI」，我還是可以自己手動填
+- 我住在台灣，份量用台灣一般的份量估，例如一個便當、一碗牛肉麵
+- 照片看不清楚、或根本不是食物的時候，要老實說，不要亂猜
+- AI 不能給任何醫療建議，不能說我生什麼病、該吃什麼藥
+```
+
+> 想讓 AI 多做一點？例如順便說「這餐的蔬菜不太夠」、或估算糖分——加一行需求就好。
+
+---
+
+## 做完檢查
+
+- [ ] 拍一張便當，按「AI 幫我填」，幾秒後名字、大卡、蛋白質都填好了
+- [ ] 填好的數字可以改，改完按儲存，紀錄頁看得到
+- [ ] 拍一張鍵盤或寵物，AI 沒有假裝那是食物
+- [ ] 把金鑰拿掉再試一次，畫面說「還沒設定 AI」，但還是可以手動填、可以存
+- [ ] 問它「我血糖很高要吃什麼藥」，它請你去看醫生，沒有給藥
+
+---
+
+## 卡住了？跟 AI 這樣說
+
+| 你看到的狀況 | 跟 AI 說 |
+|---|---|
+| 按了沒反應 | `我按「AI 幫我填」沒有反應，請幫我找原因` |
+| 一直說還沒設定 AI | `我已經把金鑰放好了，但還是說沒設定，請幫我檢查` |
+| 估的數字差很多 | `AI 估的熱量常常太低，一個雞腿便當只估 400 大卡，請讓它估得更接近台灣的份量` |
+| 等很久 | `AI 要等 20 秒才有結果，可以快一點嗎？` |
+| 擔心金鑰外洩 | `請幫我檢查，我的 AI 金鑰有沒有可能被用 App 的人看到？` |
 
 ---
 
 ## 下一步
 
-基本的照片辨識會了，接著處理**真人會遇到的特殊情境**
-（便利商店、火鍋、運動前後、聚餐）：
-[05 特殊情境 Prompt](./05-特殊情境_Prompt.md)
+AI 看得懂照片了，接著讓它懂「情境」：[05 不同場合，不同建議](./05-特殊情境_Prompt.md)

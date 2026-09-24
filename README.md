@@ -8,9 +8,8 @@
 
 ---
 
-> **學員不 clone 這個 repo**：從空資料夾開始，把 `docs/00-完整規格.md` 放進專案當 `SPEC.md`，
-> 照 `docs/01`～`08` 的 prompt 依序貼，就會長出跟這個 repo 一模一樣的 App。
-> 這個 repo 是老師的標準答案，也是規格的來源——**改了程式碼，要同步改 `docs/00-完整規格.md`**。
+> **這個 repo 是老師的展示版本。** 學員不 clone 它：從空資料夾開始，照 `docs/01`～`09`
+> 用自己的話跟 AI 說需求，做出**自己版本**的健康 App，每個人長得不一樣是正常的。
 
 ## 30 秒看完這是什麼
 
@@ -93,9 +92,8 @@ Supabase 則是必要的：沒登入會被導到 `/login`，沒設定會被導�
 | # | 文件 | 主題 | 你會學到 |
 |---|---|---|---|
 | 00 | `docs/00-課綱與時間表.md` | 課綱 | 全域地圖、每堂課的對應 |
-| 00 | `docs/00-完整規格.md` | **完整規格** | 學員放進專案當 `SPEC.md`；每份 prompt 都照它做，附「一次生成 Prompt」 |
-| 01 | `docs/01-Starter_Setup_Prompt.md` | 建專案骨架 | 空資料夾 → create-next-app、套件、設定檔 |
-| 02 | `docs/02-介面重現_Prompt.md` | 介面重現 | **設計 token 表**＋五個頁面（先用假資料） |
+| 01 | `docs/01-Starter_Setup_Prompt.md` | 開始 | 告訴 AI 你想做什麼，建好空的 App |
+| 02 | `docs/02-介面重現_Prompt.md` | 做出畫面 | 形容想要的樣子，做出五個分頁 |
 | 03 | `docs/03-Supabase_Prompt.md` | 資料庫 | 建專案、SQL、**RLS**、anon key 的安全觀念 |
 | 04 | `docs/04-AI飲食分析_Prompt.md` | AI 接入 | API Key 安全、structured output、多模態 |
 | 05 | `docs/05-特殊情境_Prompt.md` | 情境處方 | 便利商店/火鍋/運動前後/聚餐 |
