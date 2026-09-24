@@ -17,7 +17,7 @@
 
 ## 前置準備
 
-- 完成 [01 Starter 設定](./01-Starter_Setup_Prompt.md)
+- 完成 [02 介面重現](./02-介面重現_Prompt.md)：五個頁面都看得到（目前是假資料）
 - 註冊 [Supabase](https://supabase.com/) 帳號（GitHub 登入即可，免費方案夠用）
 - 打開 Supabase Dashboard，準備建專案
 
@@ -37,6 +37,42 @@
 「防線」就是 RLS。沒有 RLS 的話，anon key 雖然是「匿名訪客」，
 還是可以 `select * from profiles` 把所有人的資料撈走。
 有了 RLS + policy，同樣的查詢只會回傳**你自己那一列**。
+
+---
+
+## Step 0：讓 AI 把資料層寫好（03-A Prompt）
+
+先讓 AI 把「連資料庫、登入、存資料」的程式碼寫好。寫完之後，因為你還沒填
+`.env.local`，打開任何頁面都會被導到「先接上 Supabase」的設定頁——這是對的，
+接著 Step 1～4 就是去拿那兩個值。
+
+````
+五個頁面目前用假資料。請依 SPEC.md 把 App 接上 Supabase。
+
+## 要做的事（依序）
+
+1. 照抄 SPEC.md §4 成 supabase/migrations/001_init.sql
+2. 照 §5.1 建 src/lib/supabase/ 的 env.ts、server.ts、browser.ts、middleware.ts
+3. 照 §5.2 建 src/proxy.ts（Next.js 16 的 middleware 已改名 proxy）
+4. 照 §5.3 做 /setup、照 §5.4 做 /login 與 LoginClient（沒有註冊功能）
+5. 把 src/lib/actions.ts 換成 §7 的正式版：
+   loadState 改讀 Supabase，addMeal／removeMeal／upsertLog／addLogEntry／updateProfile
+   真的寫進資料庫；照片照 §7 上傳到 meal-photos bucket
+6. 照 §10 補上 supabase-env.test.ts
+7. 跑 pnpm typecheck、pnpm test
+
+## 安全規則（這一堂的重點）
+
+- 只用 anon（publishable）key，程式碼裡不准出現 service_role 或 secret key
+- 每一個寫入與刪除都要帶登入者的 user_id，不能相信前端傳來的 id
+- 錯誤訊息不能包含任何金鑰
+
+回報：改了哪些檔案、typecheck／test 結果、
+以及「還沒填 .env.local 時打開 http://localhost:3000 會看到什麼」
+````
+
+驗收這一步：`pnpm dev` 打開任何頁面，都被導到 `/setup`，
+畫面寫著「先接上 Supabase」，列出兩個要填的變數。
 
 ---
 
@@ -328,9 +364,9 @@ select * from public.meals;
 
 ---
 
-## 貼給 AI 的 Prompt（程式碼塊，可直接複製）
+## 03-B 安全檢查 Prompt（程式碼塊，可直接複製）
 
-> 如果你想讓 AI 幫你檢查 starter 裡的 Supabase 連線是否正確，貼這段：
+> 資料存得進去之後，讓 AI 當一次資安審查員，檢查剛剛寫的程式碼：
 
 ````
 我已經建好 Supabase 專案，.env.local 裡填了 NEXT_PUBLIC_SUPABASE_URL
@@ -363,8 +399,9 @@ select * from public.meals;
 - [ ] `.env.local` 填了 URL 與 anon key，**沒有** service_role key
 - [ ] 重啟 `pnpm dev` 後打開首頁，會從設定頁變成**導到登入頁**
 - [ ] 在後台 **Step 3.5** 建好帳號，App 登入頁能登入
-- [ ] 登入後，個人檔案頁的暱稱能存起來（重新整理還在）
+- [ ] 登入後，「我的」按「編輯」改暱稱、按「儲存」，重新整理還在
 - [ ] 在紀錄頁新增一餐，重新整理後還在
+- [ ] 拍照頁切到「飲水」記 +250，首頁飲水**增加** 250（不是變成 250）
 - [ ] 新增一餐有附照片，重新整理後**照片還在**（代表 Storage 路徑存對了）
 - [ ] 你能說出「密碼存在哪、為什麼不能解開」
 

@@ -77,43 +77,26 @@
 ````
 我要擴充餐點 AI 的能力，讓它根據「情境」給出不同的估算與建議。
 
-## 現況
+## 現在的狀態
 
-- 已有一個拍照 → generateObject → 預填表單的流程
-- schema 是 { name, type, calories, protein, confidence, items }
-- system prompt 在 src/lib/prompts/analyze-meal.ts
+- 第 4 堂已完成：拍照 → /api/analyze-meal → generateObject → 預填表單
+- schema 目前是 { name, type, calories, protein, confidence, items }
 
 ## 請幫我做
 
-1. 在 schema 裡加一個欄位：
-   situation: z.enum(["日常","便利商店","火鍋","運動前","運動後","聚餐"])
-     .describe("從照片內容判斷的用餐情境")
-   說明：這個欄位由模型自己判斷，使用者不用選；
-   但前端如果有 hint（例如使用者剛按了「運動後」按鈕），
-   會以 context 形式傳給你，你優先採用使用者的說法。
-
-2. 改寫 system prompt，加入「情境處方」段落：
-
-   【情境處方】
-   - 便利商店：優先讀包裝營養標示；注意「每份」與整包的份數換算；
-     主動提醒鈉含量；資料不足時 confidence 必須低於 0.5。
-   - 火鍋：湯底熱量依昆布 < 雞湯 < 麻辣 < 沙茶排序；
-     沾醬另外估，不併入湯底；只看得到鍋內時，
-     明說「看不見的食材無法估計」，不要裝作知道。
-   - 運動前：建議易消化碳水為主，避開高油脂。
-   - 運動後（30-60 分鐘內）：碳水加蛋白質約 3:1。
-   - 聚餐：不檢討單一餐，把建議導向「下一餐與一週平均」；
-     語氣是「同理 → 事實 → 一個小行動」；最多給 2 條建議。
-   - 日常：標準估計即可。
-
-3. 在回傳裡加一個欄位：
-   situationNote: z.string().describe("這個情境下最該注意的一件事，30 字以內")
-   前端會把它顯示在預填結果下方。
-
-4. 醫療免責聲明保持原樣，一個字都不能少。
+1. 把 src/lib/schemas/meal.ts 補成 SPEC.md §9.3 的完整版：
+   加上 MEAL_SITUATIONS 與 situation、situationNote 兩個欄位
+   （situation 由模型從照片判斷，使用者不用選）
+2. 把 src/lib/prompts/analyze-meal.ts 補成 §9.3 的完整版：
+   加上【情境處方】段落（便利商店／火鍋／運動前／運動後／聚餐／日常）
+3. /api/analyze-meal 的 user 訊息改成 §9.3 寫的那句（多了「並判斷用餐情境」）
+4. 醫療免責聲明保持原樣，一個字都不能少
+5. 做完把兩個檔案跟 SPEC.md §9.3 逐字對照，回報有沒有差異
 
 ## 限制
 
+- 前端這一堂不改：situation 與 situationNote 會出現在 API 回應裡，
+  但拍照頁還不顯示（想顯示是課後 Challenge）
 - 不要為了討好使用者而把數字估低（「你開心就好」不是營養建議）
 - 不要在聚餐情境裡寫「你失敗了」之類的話
 - 任何牽涉症狀的描述，一律轉介就醫
@@ -143,9 +126,9 @@ AI 沒把握時，最糟的做法是假裝有把握。請在 prompt 裡明確要
 - [ ] 拍一張便利商店微波食品，`items` 裡讀得到標示的品項
 - [ ] 拍一張只有鍋內的火鍋照，AI 有說「看不見的食材無法估計」
 - [ ] 拍一張運動後的餐點，`situation` 判斷成「運動後」且建議提到碳水蛋白質
-- [ ] 手動把 context 設成「聚餐」，建議數量 ≤ 2 條，語氣沒有責備
+- [ ] 拍一張多人多道菜的聚餐照，`situation` 判斷成「聚餐」，`situationNote` 語氣沒有責備
 - [ ] 拍一張完全模糊的照片，`confidence` 明顯偏低，而不是亂給數字
-- [ ] `situationNote` 顯示在預填結果下方，而且對該情境真的有用
+- [ ] DevTools → Network → `analyze-meal` 的回應裡看得到 `situation` 與 `situationNote`（畫面上不顯示，這是對的）
 - [ ] 醫療免責聲明還在 system prompt 裡（沒被改掉）
 
 ---

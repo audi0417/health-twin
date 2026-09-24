@@ -29,80 +29,56 @@
 
 ## 貼給 AI 的 Prompt（程式碼塊，可直接複製）
 
+> 睡眠在紀錄頁「今日生活紀錄」的第三格輸入（SPEC.md §6.2），第 2 堂已經做好。
+> 這一堂讓 AI 讀這些數字，做每日與每週回顧。
+
 ### A. 每日 Review
 
 ````
-我要做一個「今晚 30 秒回顧」API。
+我要做「今日回顧」：AI 讀今天與這週的紀錄，給一段不檢討人的回顧。
 
-## 現況
+## 現在的狀態
 
-- 使用者資料在 profiles 表；餐點在 meals；水/步數/睡眠在 daily_logs
-- 已有 Vercel AI SDK 的 getModel() 與 zod
+- loadState() 讀得到 profile、meals、daily_logs（含睡眠）
+- 已有 getModel()、buildProfileContext、DATA_DISCIPLINE、MEDICAL_DISCLAIMER
 
 ## 請幫我做
 
-1. src/lib/schemas/review.ts：
+1. 照抄 SPEC.md §9.5 成 src/lib/schemas/review.ts（DailyReviewSchema 與 WeeklyReviewSchema 都建）
+2. 照抄 §9.5 成 src/lib/prompts/review-daily.ts
+3. 照 §9.5 建 GET /api/review?range=daily：
+   - 每天壓成一行文字（§9.5 的格式），組成【今日紀錄】與【本週紀錄】段落
+   - 數字以外的欄位（email、id）一律不送給模型
+   - 缺 Key 回 503 + needsKey
+4. 照 §9.5 做 ReviewCard 元件，放在數據頁 PageHeader 下方（§6.4 第 2 點）：
+   載入中顯示骨架，不擋住下面的圖表
 
-   const DailyReviewSchema = z.object({
-     summary: z.string()
-       .describe("用一句話總結今天，30 字以內，語氣溫和"),
-     wins: z.array(z.string())
-       .describe("今天做到的事，1-3 項，必須引用真實數字"),
-     lever: z.string()
-       .describe("明天最值得做的一件事，30 字以內"),
-     metricsFocus: z.array(z.object({
-       metric: z.enum(["熱量","蛋白質","飲水","步數","睡眠"]),
-       current: z.string(),
-       suggestion: z.string(),
-     })).describe("0-2 項，沒有缺口就回空陣列"),
-     mood: z.enum(["穩定","提醒","鼓勵"])
-       .describe("依今天狀態選擇隔天的語氣"),
-   });
+## 限制
 
-2. src/lib/prompts/review-daily.ts：system prompt 必須包含：
-
-   【角色】你是使用者的健康教練，每天晚上陪他回顧今天。
-   【資料】我會給你今天的真實紀錄（JSON）。你只能引用這些數字。
-   【規則】
-   - 沒有紀錄的項目就說「今天沒紀錄」，不要估計、不要編造
-   - wins 一定要有，而且必須是「今天真的做到的」（不要寫鼓勵空話）
-   - lever 只准有一個，而且必須是「明天具體做得到」的行動
-   - 不准使用「你應該」「你又」「你總是」這類檢討句
-   - 達標的項目不准挑毛病
-   【醫療免責】不診斷、不判斷疾病、不建議用藥。
-     牽涉症狀一律回答「請就醫」。
-
-3. src/app/api/review/route.ts：POST handler
-   - 從資料庫撈「今天」的 meals + daily_log + profile
-   - 組成 JSON 餵給 prompt
-   - 回傳 DailyReviewSchema 的物件
-
-4. 前端：首頁底部或紀錄頁頂部加「今晚回顧」按鈕（晚上 8 點後才出現），
-   顯示 summary / wins（打勾圖示）/ lever（primary 色強調）
+- 模型只能引用我給它的數字
+- 不准出現「你應該」「你又」「你總是」
+- lever 只能有一個
 ````
 
 ### B. 每週 Review
 
 ````
-延續每日回顧，再做一支每週回顧，差異在於：
+延續今日回顧，再做本週回顧。
 
-- 資料是「過去 7 天」的每日小計（calories/protein/water/steps/sleep）
-- schema 加上：
-  trend: z.enum(["上升","穩定","下降","資料不足"]).describe("整體趨勢")
-  pattern: z.string().describe("這週資料裡最明顯的一個模式，40 字以內")
-  nextWeekFocus: z.string().describe("下週的單一重點，30 字以內")
-  dayHighlight: z.object({ date: z.string(), reason: z.string() })
-    .nullable().describe("最值得的一天，沒有就 null")
+## 請幫我做
 
-- system prompt 額外要求：
-  - 紀錄天數 < 4 天時，trend 回「資料不足」，且 lever 改成
-    「先把紀錄 habit 建立起來」
-  - pattern 必須是「資料裡真的看到的」（例：週末步數明顯低），
-    不准寫「你可能壓力大」這種沒有資料支撐的推測
-  - 每週只准有一個 nextWeekFocus
+1. 照抄 SPEC.md §9.5 成 src/lib/prompts/review-weekly.ts
+2. /api/review 支援 range=weekly：
+   - 用 WeeklyReviewSchema 與 REVIEW_WEEKLY_SYSTEM
+   - 資料段多加【上週紀錄（前 7 天）】一行（§9.5）
+3. 在紀錄頁最下方放 <ReviewCard range="weekly" />（§6.2）
+4. ReviewCard 同一個元件，只靠 range 切換標題「今日回顧」／「本週回顧」
 
-- 前端：數據頁底部加「看本週回顧」按鈕，結果用卡片展示，
-  trend 用不同顏色標（穩定=sage、上升=water、下降=clay、資料不足=step）
+## 限制
+
+- 紀錄天數 < 4 天時 trend 一律「資料不足」
+- pattern 必須是資料裡真的看到的對比，不准推測心情或壓力
+- 每週只准有一個 nextWeekFocus
 ````
 
 ---
@@ -135,7 +111,7 @@
 - [ ] 出現「你應該」「你又」之類的字 → prompt 沒寫好，回去加規則
 - [ ] 達標的項目沒有被挑毛病
 - [ ] mood 有依狀態變化（例如：全達標回「穩定」，缺口大回「鼓勵」）
-- [ ] 晚上按按鈕才看得到（或白天點了顯示「晚上再來回顧」）
+- [ ] 數據頁一打開就自動載入「今日回顧」；紀錄頁最下方是「本週回顧」；載入中時下面的圖表照常顯示
 - [ ] 醫療免責聲明還在
 
 ---

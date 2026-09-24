@@ -70,60 +70,33 @@ const { object } = await generateObject({
 ## 貼給 AI 的 Prompt（程式碼塊，可直接複製）
 
 ````
-我要在 Next.js 專案裡做「拍餐點照片 → AI 辨識 → 預填表單」的功能。
+我要讓拍照頁的「拍餐點照片 → AI 辨識 → 預填表單」真的能用。
 
-## 現況
+## 現在的狀態
 
-- Next.js 16 App Router + TypeScript
-- 已裝：ai, @ai-sdk/openai, @ai-sdk/anthropic, @ai-sdk/google, zod
-- 前端有一個 CaptureClient 元件，已經會把照片壓縮成 data URL
-- .env.local 裡有 OPENAI_API_KEY（或 ANTHROPIC_API_KEY / GOOGLE_GENERATIVE_AI_API_KEY）
+- 拍照頁（SPEC.md §6.3）已經能拍照、壓縮成 data URL、手動填表、儲存
+- 已安裝 ai、@ai-sdk/openai、@ai-sdk/anthropic、@ai-sdk/google、zod
+- .env.local 裡有任一家的 API Key（或都還沒有——沒有也要能正常運作）
 
 ## 請幫我做
 
-1. src/lib/ai.ts：一個 getModel() 工廠函式
-   - 讀環境變數 AI_MODEL_PROVIDER（預設 openai）
-   - 依序嘗試 openai("gpt-4o") / anthropic("claude-3-5-sonnet-latest") /
-     google("gemini-2.0-flash")
-   - 若該家 key 沒設，丟一個清楚的錯誤訊息，內容包含「缺哪個環境變數」
-   - 這個檔案只能被 server 端程式碼 import
-
-2. src/lib/schemas/meal.ts：用 zod 定義 MealRecognitionSchema
-   - name：字串，描述「這一餐的名稱，10 字以內，中文」
-   - type：enum 早餐/午餐/晚餐/點心
-   - calories：0-5000 數字
-   - protein：0-300 數字
-   - confidence：0-1，描述「模型對這次辨識的信心」
-   - items：字串陣列，描述「辨識到的品項或食材」
-
-3. src/lib/prompts/analyze-meal.ts：system prompt 常數
-   必須包含：
-   - 角色：註冊營養師等級的餐點辨識助手
-   - 醫療免責聲明：不進行醫療診斷、不判斷疾病、不給用藥建議；
-     使用者若提到症狀或急症，一律回「請就醫」
-   - 輸出要求：只能照 schema 的欄位回答，不要加任何說明文字
-   - 限制：台灣常見餐點；份量以「正常一份」估計；
-     沒把握的數字照實估並把 confidence 降低
-
-4. src/app/api/analyze-meal/route.ts：POST handler
-   - 收 JSON body 裡的 image（data URL）與 type
-   - 用 generateObject() 呼叫模型，messages 裡放：
-     system = 上面那份 prompt
-     user = 一段文字「請辨識這一餐」+ 一個 image part（data URL）
-   - 回傳 { ...object }，HTTP 200
-   - 任何錯誤回 500 與 { error: "..." }，錯誤訊息不可包含 API Key
-   - 沒設 key 時回 503 與 { error: "尚未設定 AI 金鑰", needsKey: true }
-
-5. 前端 src/components/app/CaptureClient.tsx 已經有 fetch 的程式碼，
-   請確認收到 needsKey: true 時，顯示「尚未設定 AI 金鑰，請見 docs/04」，
-   而且不要讓畫面壞掉（使用者還是能手動填表）
+1. 照抄 SPEC.md §9.1 成 src/lib/ai.ts（換廠商只改環境變數；缺 Key 丟 MissingAiKeyError）
+2. 照抄 §9.2 成 src/lib/prompts/shared.ts（醫療免責、資料紀律、台灣飲食情境）
+3. 照 §9.3 建 src/lib/schemas/meal.ts 與 src/lib/prompts/analyze-meal.ts，
+   但這一堂先不要 situation、situationNote 兩個欄位與【情境處方】段落
+   （第 5 堂才加）
+4. 照 §9.3 建 POST /api/analyze-meal（驗證圖片格式與大小、generateObject、
+   缺 Key 回 503 + needsKey、其他錯誤只回固定文案）
+5. 在拍照頁照 §6.3 第 6 點加上「AI 幫我填」按鈕與四種狀態
+   （辨識中／成功預填／失敗／缺 Key 提示），失敗時表單照樣能手動填、能儲存
 
 ## 限制
 
 - API Key 一律從 process.env 讀，不准寫死在程式碼
 - 不准把 key 放進任何 NEXT_PUBLIC_ 變數
-- 不准在前端元件裡直接 import @ai-sdk/*
-- 錯誤處理不准把整個 stack trace 吐給前端
+- 不准在前端元件裡 import @ai-sdk/* 或 src/lib/ai.ts
+- 錯誤處理不准把 stack trace 吐給前端
+- AI 只負責預填，儲存一定要使用者自己按
 ````
 
 ---

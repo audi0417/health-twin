@@ -27,8 +27,10 @@
 
 ### 路線 A：GitHub → Vercel（推薦）
 
-1. 把專案推到 GitHub（**建議用私有 repo**，見下方「為什麼建議私有」）
+1. 把專案推到 GitHub（**建議用私有 repo**，見下方「為什麼建議私有」）。
+   create-next-app 已經幫你 `git init` 過；先確認每一堂的成果都 commit 了：
    ```bash
+   git status            # 應該是乾淨的
    git remote add origin git@github.com:你的帳號/health-twin.git
    git push -u origin main
    ```
@@ -50,8 +52,8 @@
 > 雖然程式碼裡沒有鑰匙（都在環境變數），但 repo 公開等於把你的
 > 資料庫 schema、prompt 原文、設計細節全部送人。個人工具沒必要公開。
 
-> **學員的下載方式**：`git clone` 下來後，預設分支就是 `main`，
-> 直接 `pnpm install && pnpm dev` 就能跑。不需要切分支。
+> **`SPEC.md` 要不要一起推？** 要。它是你這個 App 的說明書，
+> 之後改功能也是先改它（見 [09 Vibe 改造](./09-Vibe改造_Prompt.md)）。它裡面沒有任何鑰匙。
 
 ### 路線 B：Vercel CLI（不想用 GitHub）
 

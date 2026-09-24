@@ -1,68 +1,113 @@
-# 01｜Starter 設定 Prompt：把專案跑起來
+# 01｜從空資料夾開始：建立專案骨架
 
 ## 目標
 
-把《智慧健康分身》starter clone 到本機、裝好依賴、跑起來，
-並且搞懂「這個專案為什麼長這樣」。
+從一個**空資料夾**開始，讓 AI 幫你建好《智慧健康分身》的專案骨架。
+這門課不讓你 clone 現成程式碼。你拿到的是一份規格和 9 份 prompt，照順序貼，
+最後會長出一個跟老師**一模一樣**的 App。
 
 學完這份，你應該能：
-- 在本機打開 `http://localhost:3000`，看到「先接上 Supabase」的設定頁（第 3 堂接上資料庫後才會出現五頁）
-- 說出「Server Component / Client Component / Server Action」三者的差別
+- 在本機打開 `http://localhost:3000`，看到 Next.js 起始頁
+- 說出「Server Component／Client Component／Server Action」三者的差別
 - 知道 `.env.local` 裡哪些變數可以 `NEXT_PUBLIC_` 開頭、哪些**絕對不行**
 
 ---
 
 ## 前置準備
 
-- [Node.js 20+](https://nodejs.org/)（`node -v` 確認）
-- [pnpm](https://pnpm.io/)（`npm i -g pnpm`，或用 `corepack enable`）
+- [Node.js 22](https://nodejs.org/)（`node -v` 確認，20 以上也能跑）
+- [pnpm](https://pnpm.io/)（`npm i -g pnpm`，或 `corepack enable`）
 - [Git](https://git-scm.com/)
-- 一個 AI 編輯器（Claude Code / Cursor / Windsurf 皆可）
+- 一個 AI 編輯器（Claude Code／Cursor／Windsurf 皆可）
+- 本課的規格檔：[00-完整規格.md](./00-完整規格.md)
+
+---
+
+## 這門課怎麼運作：一份規格，九份 prompt
+
+```
+SPEC.md（完整規格：每個畫面、每個欄位、每段 AI prompt）
+   │
+   ├─ 01 建專案骨架         → 空專案、套件、設定檔
+   ├─ 02 介面重現           → 設計系統 + 五個頁面（先用假資料）
+   ├─ 03 Supabase           → 資料庫、登入、真資料
+   ├─ 04 AI 飲食分析        → 拍照 AI 預填
+   ├─ 05 特殊情境           → 情境判斷
+   ├─ 06 運動顧問           → AI 訓練菜單
+   ├─ 07 睡眠與 Review      → AI 每日／每週回顧
+   ├─ 08 部署               → Vercel + 手機
+   └─ 09 Vibe 改造          → 做出你自己的版本
+```
+
+每一份 prompt 都寫「依 SPEC.md §N 實作」。**prompt 講清楚要做什麼、為什麼；
+SPEC.md 管文案、顏色、數字這些細節。** 兩個一起給，AI 產出的東西才會每個人都一樣。
+
+> 為什麼不直接 clone？因為這門課要練的就是「把需求講清楚」。
+> 你會發現：規格寫得越具體，AI 越不會自己發揮；
+> 規格沒寫到的地方，每個人的 AI 都會長出不一樣的東西。
+
+---
+
+## Step 1：建空專案
+
+```bash
+pnpm create next-app@latest health-twin --ts --tailwind --app --src-dir --import-alias "@/*" --no-eslint
+cd health-twin
+```
+
+## Step 2：把規格放進專案
+
+把 [00-完整規格.md](./00-完整規格.md) 的內容整份複製，存成專案根目錄的 `SPEC.md`。
+
+```
+health-twin/
+├─ SPEC.md      ← 新增這個
+├─ src/
+└─ package.json
+```
+
+> AI 編輯器讀得到專案裡的檔案。把規格放進來，之後每份 prompt 只要寫
+> 「依 SPEC.md §2」，AI 就會自己去讀那一節。
+
+---
+
+## 貼給 AI 的 Prompt（程式碼塊，可直接複製）
+
+````
+我用 create-next-app 建了一個空的 Next.js 專案，根目錄有 SPEC.md。
+請依 SPEC.md §1 把專案骨架設定好。
+
+步驟：
+1. 確認 node >= 20、pnpm 已安裝（沒有就提示我安裝，不要自己換套件管理器）
+2. 安裝 §1 表格裡的所有套件（dependencies 與 devDependencies 分開）
+3. package.json 的 scripts 改成 §1 給的那一組
+4. 建立 §1 列出的設定檔，內容照抄：.prettierrc、vitest.config.ts、next.config.ts、
+   vercel.json、.env.example、.nvmrc
+5. 照 §1 的說明寫 scripts/check-secrets.mjs
+6. 複製 .env.example 成 .env.local，先不要填任何值
+7. 確認 .gitignore 有擋 .env*.local
+8. 執行 pnpm dev，確認 http://localhost:3000 回 200
+9. 執行 pnpm typecheck 與 pnpm check-secrets，兩個都要過
+
+回報給我：
+- Node／pnpm／Next 的版本號
+- 裝了哪些套件（名稱＋版本）
+- 有沒有任何 warning 或 error
+- .env.local 目前缺哪些變數（列清單就好，不要幫我填）
+
+限制：
+- 這一步只做 §1，不要開始寫頁面
+- 不要幫我填任何 API Key 或資料庫連線
+- 不要安裝 SPEC.md 沒列的套件
+- pnpm install 失敗就把錯誤訊息原樣給我，不要自己想辦法繞過
+````
 
 ---
 
 ## 專案結構（先看地圖再開車）
 
-```
-health-twin/
-├─ src/
-│  ├─ app/
-│  │  ├─ layout.tsx              # 唯一的 <html>/<body>，字體在這裡載
-│  │  ├─ globals.css             # 設計系統（色彩/圓角/字體/工具類）
-│  │  ├─ (app)/                  # 路由群組：有 TabBar 的頁面
-│  │  │  ├─ layout.tsx           # 430px 手機殼 + TabBar
-│  │  │  ├─ page.tsx             # 首頁（今日概況）
-│  │  │  ├─ records/             # 紀錄（下方有本週回顧卡）
-│  │  │  ├─ capture/             # 拍照（AI 預填表單）
-│  │  │  ├─ stats/               # 數據（下方有今日回顧卡）
-│  │  │  ├─ exercise/            # 運動顧問
-│  │  │  └─ profile/             # 我的
-│  │  ├─ login/                  # 登入（在 (app) 外，沒有 TabBar；不開放註冊）
-│  │  └─ api/                    # Route Handlers（AI 在這裡）
-│  │     ├─ analyze-meal/        #   拍照辨識
-│  │     ├─ analyze-exercise/    #   運動菜單
-│  │     └─ review/              #   每日／每週回顧
-│  ├─ components/app/            # App 用的元件
-│  ├─ lib/
-│  │  ├─ types.ts                # 資料合約（前後端共用）
-│  │  ├─ date.ts                 # 日期字串工具
-│  │  ├─ mock-data.ts            # 單元測試用的假資料（App 不讀）
-│  │  ├─ suggestions.ts          # 規則引擎（無 AI 時的建議）
-│  │  ├─ image.ts                # 圖片壓縮
-│  │  ├─ ai.ts                   # AI 供應商小帽子（換廠商不用改程式）
-│  │  ├─ actions.ts              # Server Actions（讀寫資料）
-│  │  ├─ schemas/                # zod schemas＝AI 的輸出合約
-│  │  ├─ prompts/                # 8 支 AI system prompts
-│  │  └─ supabase/               # Supabase clients
-│  └─ proxy.ts                   # Next.js 16：middleware 已改名 proxy
-├─ supabase/migrations/*.sql     # 上課時貼到 Supabase SQL Editor
-├─ docs/                         # 教材（你現在在讀的東西）
-│  └─ prompts/                   # 8 支 prompt 的純文字版（不用 clone 也能讀）
-├─ scripts/check-secrets.mjs     # 交作業前掃鑰匙有沒有外流
-└─ .env.example                  # 環境變數範本
-```
-
-### 三個你必須先記住的資料夾
+做完整門課，專案會長成 SPEC.md §1 的「檔案結構」那張圖。現在只有骨架，
+但你可以先記住這三個資料夾：
 
 | 資料夾 | 跑在哪裡 | 可以碰到什麼 |
 |---|---|---|
@@ -72,55 +117,6 @@ health-twin/
 
 > 整門課的安全觀念都建立在這張表上。所有不能外流的東西（DB 連線、AI Key）
 > 只會出現在第一格和第三格，瀏覽器只拿得到已經整理好的資料。
-
----
-
-## 貼給 AI 的 Prompt（程式碼塊，可直接複製）
-
-> 假設你已經 clone 了 starter。把這段貼給 AI，請它幫你跑完設定並檢查環境。
-
-````
-我剛 clone 了一個 Next.js 專案，請幫我完成本機設定。
-
-步驟：
-1. 確認 node 版本 >= 20，pnpm 已安裝（若無，提示我安裝）
-2. 執行 pnpm install
-3. 複製 .env.example 成 .env.local（先不填值，之後課堂會逐步填）
-4. 執行 pnpm dev，確認 http://localhost:3000 會導到 /setup，而 /setup 回 200
-5. 逐一打開 /、/records、/capture、/stats、/profile，確認每一頁都導到 /setup
-   （還沒設定 Supabase 時這是正確行為，不是錯誤）
-6. 執行 pnpm typecheck 與 pnpm test，兩個都要過
-
-回報給我：
-- Node / pnpm / Next 的版本號
-- 有沒有任何 warning 或 error
-- .env.local 目前缺哪些變數（列清單就好，不要幫我填）
-
-限制：
-- 不要幫我填任何 API Key 或資料庫連線
-- 不要改 package.json 的版本
-- 如果 pnpm install 失敗，把錯誤訊息原樣給我，不要自己換套件管理器
-````
-
----
-
-## 手動操作版（不想用 AI 也能跟著做）
-
-```bash
-git clone <starter-repo-url> health-twin
-cd health-twin
-pnpm install
-cp .env.example .env.local
-pnpm dev
-```
-
-打開瀏覽器到 `http://localhost:3000`，你應該看到「先接上 Supabase」的設定頁。
-
-```bash
-# 另開一個終端機
-pnpm typecheck   # 應該無輸出（型別全過）
-pnpm test        # 應該顯示全綠
-```
 
 ---
 
@@ -146,13 +142,12 @@ pnpm test        # 應該顯示全綠
 
 ## 驗收清單
 
-- [ ] `pnpm dev` 起來後，打開任何頁面都會導到 `/setup`
+- [ ] 專案根目錄有 `SPEC.md`
+- [ ] `pnpm dev` 起得來，`http://localhost:3000` 看得到 Next.js 起始頁
 - [ ] `pnpm typecheck` 無輸出
-- [ ] `pnpm test` 全綠
-- [ ] `.env.local` 存在，但**還沒填任何值**
-- [ ] 設定頁列出要填的兩個變數：`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- [ ] 你能指出 `src/app/(app)/page.tsx` 與 `src/components/app/DailySummary.tsx`
-      哪一個是 Server Component、哪一個不是
+- [ ] `pnpm check-secrets` 顯示乾淨
+- [ ] `.env.local` 存在，但**還沒填任何值**，而且 `git status` 看不到它
+- [ ] `package.json` 的 scripts 跟 SPEC.md §1 一模一樣
 
 ---
 
@@ -163,17 +158,13 @@ pnpm test        # 應該顯示全綠
 | `pnpm install` 卡住 | 公司網路或 pnpm store | `pnpm install --registry=https://registry.npmjs.org` |
 | Port 3000 被佔 | 別的程式還在跑 | `lsof -ti:3000 \| xargs kill` |
 | `next: not found` | 依賴沒裝好 | `pnpm install` 再跑一次 |
-| 畫面全白 | 環境變數格式錯 | 開 DevTools Console 看錯誤 |
-| 字型下載失敗 | 公司網路擋 fonts.googleapis.com | next/font 會自動 fallback，不影響功能 |
-| Mac 上 `cp` 不認 `.env.example` | 可能在錯的資料夾 | 確認 `pwd` 在專案根目錄 |
+| AI 說讀不到 SPEC.md | 檔案不在專案根目錄，或檔名不同 | `ls` 確認就在 `package.json` 旁邊、檔名是 `SPEC.md` |
+| AI 自己多裝了套件 | prompt 沒擋 | 叫它移除，並把「不要安裝 SPEC.md 沒列的套件」再貼一次 |
+| create-next-app 問一堆問題 | 沒帶旗標 | 照 Step 1 的完整指令，或全部選預設後再手動補 |
 
 ---
 
 ## 下一步
 
-環境 OK 了，接著把畫面的「長相」學起來：
+骨架好了，接著把畫面長出來：
 [02 介面重現 Prompt](./02-介面重現_Prompt.md)
-
-之後會依序接上：
-[03 Supabase](./03-Supabase_Prompt.md) →
-[04 AI 飲食分析](./04-AI飲食分析_Prompt.md)

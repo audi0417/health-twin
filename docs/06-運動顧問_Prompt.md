@@ -2,7 +2,7 @@
 
 ## 目標
 
-讓 AI 依使用者的**體能水準、目標、可用器材、時間**，生成一份可執行的訓練菜單，
+讓 AI 依使用者的**目標、近期睡眠與步數、可用時間、想練的部位**，生成一份可執行的訓練菜單，
 並且內建安全提醒（cautions）。這是運動建議跟飲食建議最大的不同。
 
 學完這份，你應該能：
@@ -27,127 +27,84 @@
 ## 貼給 AI 的 Prompt（程式碼塊，可直接複製）
 
 ````
-我要做一個「AI 運動顧問」API，依使用者的個人資料生成訓練菜單。
+我要做「AI 運動顧問」：依使用者的資料與近期狀態，生成今天的訓練菜單。
 
-## 現況
+## 現在的狀態
 
-- Next.js 16 App Router + TypeScript
-- 已有 Vercel AI SDK 的 getModel() 與 zod
-- 使用者資料在資料庫的 profiles 表（見 docs/03）
+- 已有 getModel()、MissingAiKeyError、buildProfileContext（第 4 堂）
+- loadState() 讀得到 profile 與每日紀錄（第 3 堂）
+- 首頁的「今天的運動菜單」按鈕連到 /exercise，但這頁還不存在
 
 ## 請幫我做
 
-1. src/lib/schemas/exercise.ts：
-
-   const ExercisePlanSchema = z.object({
-     level: z.enum(["初學者","有基礎","進階"])
-       .describe("依輸入資料判斷的體能水準"),
-     durationMinutes: z.number().min(5).max(120),
-     warmup: z.array(z.object({
-       name: z.string(),
-       durationSeconds: z.number(),
-     })).describe("熱身，3-5 個動作"),
-     mainSet: z.array(z.object({
-       name: z.string().describe("動作名稱，中文"),
-       sets: z.number().int().min(1).max(6),
-       reps: z.string().describe("次數或秒數，例：12 下 / 30 秒"),
-       rest: z.string().describe("組間休息，例：45 秒"),
-       target: z.string().describe("訓練部位"),
-     })).describe("主訓練，4-6 個動作"),
-     cooldown: z.array(z.object({
-       name: z.string(),
-       durationSeconds: z.number(),
-     })).describe("收身，2-3 個動作"),
-     cautions: z.array(z.string())
-       .describe("這份菜單的安全注意事項，2-4 條"),
-     nextStep: z.string().describe("下次可以怎麼加重，30 字以內"),
-   });
-
-2. src/lib/prompts/exercise.ts：system prompt，必須包含：
-
-   【角色】
-   你是具備運動科學背景的體能教練助手。你設計的是「一般人」的菜單，
-   不是選手課表。
-
-   【輸入】
-   使用者的年齡、性別、身高體重、目標、運動習慣、可用器材、可用時間、
-   既往傷史（如果有）會以 JSON 形式給你。
-
-   【設計原則】
-   1. 先排除：使用者若有下列任一情況，不要給訓練內容，
-      直接回「請先與醫師或物理治療師確認後再開始」：
-      心臟疾病、高血壓未控制、關節急性疼痛、懷孕後期、
-      手術後未滿三個月、頭暈或平衡問題。
-   2. 從保守開始：初學者的主訓練以自身體重為主，
-      組數上限 3 組，動作選 4-5 個就好。
-   3. 一定有熱身與收身，不能省。
-   4. 每份菜單必須附 cautions：包含「疼痛時立即停止」、
-      「動作品質優先於次數」、以及該菜單特有的風險。
-   5. 器材沒有就換替代動作，不要說「請先買器材」。
-
-   【醫療免責】
-   你不是醫療人員。不診斷、不判斷疾病、不建議用藥。
-   任何牽涉症狀、受傷、復健的問題，一律回答
-   「這需要醫療專業判斷，請就醫或找物理治療師」。
-
-3. src/app/api/analyze-exercise/route.ts：POST handler
-   - body 帶 profile 子集與 { equipment, minutes, history }
-   - 呼叫 generateObject({ model, schema, system, prompt })
-   - prompt 裡把使用者資料 JSON 嵌入，並說明「這是使用者的真實資料」
-   - 回傳物件；錯誤處理比照 analyze-meal
-
-4. 前端：在紀錄頁或我的頁加「生成本週運動菜單」按鈕，
-   顯示 level / 主訓練表格式清單 / cautions（用 clay 色標出）
+1. 照抄 SPEC.md §9.4 成 src/lib/schemas/exercise.ts 與 src/lib/prompts/exercise.ts
+2. 照 §9.4 建 POST /api/analyze-exercise：
+   - 前端只傳 { minutes, focus }，不傳任何醫療資訊
+   - 伺服器自己用 loadState() 算「今天步數」與「近 3 天平均睡眠」當疲勞指標，
+     睡眠 < 6 小時要在 Context 裡明講「睡眠不足，請安排低強度或休息」
+   - 缺 Key 回 503 + needsKey；其他錯誤只回固定文案
+3. 照 §6.5 做 /exercise 頁與 ExerciseClient：
+   時間滑桿、部位四選一、生成按鈕；結果「安全注意事項」卡永遠在菜單上面
 
 ## 限制
 
-- 不要生成需要專業器械或教練保護的動作（例：槓鈴深蹲 max、吊環）
+- 送給模型的只有 buildProfileContext 組出來的欄位，不送 email、user id
+- 不要生成需要專業器械或教練保護的動作
 - 不要給「疼痛就撐過去」之類的話
 - 不要建議減重速度（那是醫療範圍）
-- cautions 至少 2 條，且不能是罐頭句子
+- cautions 至少 2 條，schema 強制，不是模型心情好才寫
 ````
 
 ---
 
 ## Context 變數怎麼帶
 
-注意上面第 3 點：**使用者資料是即時嵌入的**，不是寫死在 prompt 裡。
+**使用者資料是即時組進去的**，不是寫死在 prompt 裡。API 在伺服器端用 `loadState()`
+讀資料，組成幾行文字（SPEC.md §9.4）：
 
-```ts
-const prompt = `使用者資料（JSON）：
-${JSON.stringify(safeProfile)}
+```
+【使用者資料】
+年齡 28 歲
+性別 女
+身高 162 cm / 體重 56 kg
+目前目標：減脂
+生活習慣：常吃外食、少喝水
+...
 
-請依上述資料生成 ${minutes} 分鐘、器材為 ${equipment} 的訓練菜單。`;
+【今日與近期狀態】
+今天步數 4200 步
+近 3 天平均睡眠 5.3 小時（睡眠不足，請安排低強度或休息）
+這次訓練可用時間：30 分鐘
+使用者想加強的部位：下肢
 ```
 
 > 個人化是這樣來的：**prompt 本身每個人都一樣，不一樣的是餵進去的資料**。
-> 同一份 prompt，餵不同人的 JSON，就會生出不同菜單。
+> 同一份 prompt，餵不同人的資料，就會生出不同菜單。
 > 這也是為什麼第 3 堂要把個人檔案存進資料庫。
 
 ### 安全提醒
 
-絕對不要把使用者的**完整 profile**（含 email、id）整包丟給模型。
-組一個「模型只需要知道的子集」：
+絕對不要把使用者的**完整資料**（含 email、id）整包丟給模型。
+`buildProfileContext()`（SPEC.md §9.2）只挑模型需要知道的欄位，
+沒填的欄位寫「未填」，不讓 AI 讀到「0 歲」「0 cm」。
 
-```ts
-const safeProfile = {
-  age, gender, height, weight, goal, habits,
-  equipment, minutes, history: history ?? "無",
-};
-```
+前端也只傳 `{ minutes, focus }`：睡眠、步數這些狀態由伺服器自己讀，
+使用者改不了、也偽造不了。
+
+> 目前畫面上沒有「器材」「傷史」欄位。想加？那是[課後 Challenge](./課後Challenge.md)。
 
 ---
 
 ## 驗收清單
 
-- [ ] 初學者 + 無器材 + 20 分鐘 → 主訓練是自身體重，組數 ≤ 3
-- [ ] 進階 + 啞鈴 + 45 分鐘 → 有重量動作，組數可以到 4-5
-- [ ] 每份菜單都有 warmup 與 cooldown，不是空的
+- [ ] 預設 30 分鐘、全身 → 有熱身、主訓練、收身三段，「安全注意事項」卡在最上面
+- [ ] 部位選「下肢」→ 主訓練的部位大多是下肢
+- [ ] 時間拉到 15 分鐘 → 「約 N 分鐘」跟著變短
+- [ ] 到紀錄頁把最近三天的睡眠都改成 5 → 菜單明顯變輕，或建議休息
 - [ ] `cautions` 至少 2 條，而且**針對這份菜單**（不是「請注意安全」）
 - [ ] `nextStep` 有說下次怎麼加重，不是「繼續努力」
-- [ ] 故意在 history 填「膝蓋痛」，菜單裡避開跳躍或深蹲類動作
-- [ ] 故意填「高血壓未控制」，API 回「請先與醫師確認」，不給訓練內容
-- [ ] 器材填「沒有」，所有動作都是自身體重或礦泉水瓶替代
+- [ ] 動作都是自身體重或居家替代（礦泉水瓶、椅子），不需要買器材
+- [ ] 沒設 AI Key 時顯示提示卡，頁面不會壞
 - [ ] 醫療免責聲明還在 prompt 裡
 - [ ] DevTools Network 裡看不到使用者 email 或 user id
 

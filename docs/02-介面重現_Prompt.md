@@ -16,9 +16,12 @@
 
 ## 前置準備
 
-- 已完成 [01 Starter 設定](./01-Starter_Setup_Prompt.md)（或任何一個空的 Next.js + Tailwind v4 專案）
+- 已完成 [01 建立專案骨架](./01-Starter_Setup_Prompt.md)，專案根目錄有 `SPEC.md`
 - 一個 AI 編輯器（Claude Code / Cursor / Windsurf 皆可）
-- 打開 `src/app/globals.css`，等一下要貼進去的地方就是這裡
+
+這一堂有兩段 prompt：
+- **02-A 設計系統**：把「感覺」寫成 token（對應 SPEC.md §2）
+- **02-B 五個頁面**：外框、TabBar、首頁／紀錄／拍照／數據／我的（對應 SPEC.md §3、§5.5、§6、§8），先用假資料
 
 ---
 
@@ -94,10 +97,11 @@
 
 ---
 
-## 貼給 AI 的 Prompt（程式碼塊，可直接複製）
+## 02-A 設計系統 Prompt（程式碼塊，可直接複製）
 
-> 以下整塊複製到你的 AI 編輯器。它會產出 `globals.css`、`layout.tsx`、
-> 以及一頁「設計系統展示頁」讓你親眼看到每個 token。
+> 以下整塊複製到你的 AI 編輯器。它會產出 `globals.css` 與 `layout.tsx`。
+> 這段 prompt 故意把四個維度用文字寫一遍（練習「形容畫面」），
+> 最後再要求 AI 對照 SPEC.md，確保每個人的結果一樣。
 
 ````
 我要做一個手機優先的健康 App，介面風格已經定好，請幫我產出對應的設計系統檔案。
@@ -207,13 +211,11 @@ html { -webkit-tap-highlight-color: transparent }
 body { background-color: var(--color-background); color: var(--color-foreground);
        font-family: var(--font-sans); -webkit-font-smoothing: antialiased }
 
-## 最後請產出一頁「設計系統展示頁」
+## 最後對照規格
 
-路徑 src/app/design-system/page.tsx，純展示，不需要資料：
-- 用 card-surface 放一張卡片，裡面展示全部 5 個語意色的色塊與名字
-- 一個 btn-primary、一個 btn-secondary、一個 field 輸入框
-- 一行 font-display 的大數字「1,850」展示 Fraunces
-- 整頁置中，最大寬度 430px（手機殼）
+做完後打開 SPEC.md §2.1 與 §2.2，把你產出的 globals.css、layout.tsx
+逐段對照。有任何不一樣（token 數值、順序、註解以外的內容），以 SPEC.md 為準改掉，
+並告訴我改了哪些地方。
 
 ## 限制
 
@@ -221,20 +223,72 @@ body { background-color: var(--color-background); color: var(--color-foreground)
 - 不要引入 shadcn/ui 或任何 UI 套件，工具類自己寫
 - 不要 dark mode（這套設計只有淺色）
 - 不要用 tailwind.config.js，Tailwind v4 用 @theme inline
+- 這一步只做設計系統，不要做頁面
+````
+
+---
+
+## 02-B 五個頁面 Prompt（程式碼塊，可直接複製）
+
+> 設計系統好了，接著把五個分頁長出來。資料庫第 3 堂才接，
+> 這一步先讓 `loadState()` 回傳假資料，**畫面先完整**，重新整理會還原沒關係。
+
+````
+設計系統已經好了。請依 SPEC.md 把 App 的外框與五個頁面做出來，資料先用假資料。
+
+## 要做的事（依序）
+
+1. 資料合約：照抄 SPEC.md §3.1 types.ts、§3.2 date.ts、§3.3 daily-log.ts、
+   §3.4 profile-row.ts、§3.5 image.ts；照 §3.6 寫 mock-data.ts（seedState）
+2. 規則引擎：照 §8 寫 src/lib/suggestions.ts（dayTotals、weekTotals、buildSuggestions）
+3. 暫時版 src/lib/actions.ts（開頭 "use server"）：
+   - loadState() 先回傳 seedState()
+   - addMeal、removeMeal、upsertLog、addLogEntry、updateProfile 先建好函式簽名
+     （參數型別照 §7），內容只丟 new Error("第 3 堂接上 Supabase 後才能存")
+4. 外框：照 §5.5 做 (app)/layout.tsx、(app)/loading.tsx、TabBar、PageHeader
+5. 頁面：照 §6.1 首頁、§6.2 紀錄（含 UploadSheet）、§6.3 拍照、§6.4 數據、§6.6 我的，
+   以及 §6.7 的 RecordKindTabs 與 QuickLogForm
+   - 紀錄頁的 ReviewCard、數據頁的 ReviewCard、拍照頁的「AI 幫我填」先不要做
+     （第 4、7 堂才做），版面上直接省略
+   - 運動顧問 /exercise（§6.5）第 6 堂才做，首頁的按鈕先連過去沒關係
+6. 把 create-next-app 產生的 src/app/page.tsx 刪掉（首頁改由 (app)/page.tsx 負責）
+7. 照 §10 寫 suggestions.test.ts、profile-row.test.ts、daily-log.test.ts
+8. 跑 pnpm typecheck 與 pnpm test
+
+## 規則
+
+- 中文文案、Tailwind class、數字範圍全部照 SPEC.md，不要自己潤飾
+- page.tsx 是 Server Component 負責讀資料；有互動的部分放在 components/app/*Client.tsx
+- 圖示只用 lucide-react
+- SPEC.md 沒寫的東西不要加（例如 dark mode、動畫套件、UI 套件）
+
+回報：建立了哪些檔案、typecheck 與 test 的結果、哪裡跟 SPEC.md 對不起來
 ````
 
 ---
 
 ## 驗收清單
 
-- [ ] `pnpm dev` 起得來，打開 `http://localhost:3000/design-system` 看得到展示頁
+**02-A 設計系統**
+
 - [ ] 底色是霧綠白，不是純白 `#ffffff`（安靜感主要來自這裡）
 - [ ] `bg-sage`、`text-clay`、`text-water`、`text-stat`、`text-step` 都能編譯
 - [ ] 按下 btn-primary 用手機看會有 `scale(0.98)` 的微回饋
 - [ ] 輸入框聚焦時外框是 2px 的 sage 色，不是瀏覽器預設藍
 - [ ] 數字「1,850」是襯線體，中文「智慧健康分身」不是襯線體（中文襯線 fallback 有作用）
 - [ ] 改 `--radius: 1rem` 成 `1.25rem`，全站圓角一起變大
-- [ ] 改 `--sage` 的色相 `152` 成 `190`，所有 sage 色變成藍綠色
+- [ ] 改 `--sage` 的色相 `152` 成 `190`，所有 sage 色變成藍綠色（看完記得改回來）
+
+**02-B 五個頁面**（瀏覽器開手機模擬器，寬度 430px）
+
+- [ ] 首頁：「早安／午安／晚安，琳」、圓環、蛋白質／飲水／步數三列、三顆按鈕、深綠建議卡標「規則版」、六步驟
+- [ ] 底部五個分頁，中間拍照鈕浮起來；點哪一頁，哪一頁變綠
+- [ ] 紀錄頁按「上傳」跳出 sheet，上方有 餐點／飲水／運動 三個分頁
+- [ ] 拍照頁上方同樣三個分頁，切到「飲水」標題變成「記一杯水」
+- [ ] 數據頁四張長條圖都有虛線目標線，今天那根比較深
+- [ ] 我的：一進來欄位都不能改，按「編輯」才能改，按「取消」會還原
+- [ ] 按任何「儲存」會出現「第 3 堂接上 Supabase 後才能存」的錯誤（正常，下一堂接）
+- [ ] `pnpm typecheck` 無輸出、`pnpm test` 全綠
 
 ---
 
@@ -252,8 +306,5 @@ body { background-color: var(--color-background); color: var(--color-foreground)
 
 ## 下一步
 
-介面會動了之後，接著是讓它**讀得到資料**：
+畫面都出來了，接著讓它**存得了資料**：
 [03 Supabase 串接 Prompt](./03-Supabase_Prompt.md)
-
-如果你是從空的專案開始（沒用我們的 starter），先回頭做
-[01 Starter 設定](./01-Starter_Setup_Prompt.md)。
