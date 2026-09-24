@@ -258,7 +258,8 @@ grep -A4 remotePatterns next.config.ts
 
 **判斷方式**：畫面上方有沒有黃色提示「Demo 資料模式」
 
-- **有提示**：還沒接上 Supabase，資料只存在 cookie。去 [03 Supabase](./03-Supabase_Prompt.md)
+- **有提示**：還沒登入，或還沒接上 Supabase，資料只存在 cookie。
+  打開 `/login`：看得到登入表單就是還沒登入；被導回首頁就是 Supabase 變數沒設，去 [03 Supabase](./03-Supabase_Prompt.md)
 - **沒提示但資料不見**：Server Action 的 `revalidatePath` 沒呼叫
 
 **檢查方式**：

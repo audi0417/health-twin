@@ -23,7 +23,7 @@ export default async function Page() {
     <div className="flex flex-1 flex-col">
       {source === "demo" && (
         <div className="mx-5 mt-4 rounded-xl bg-clay/10 px-3 py-2 text-[11px] font-medium text-clay">
-          Demo 資料模式：還沒連上 Supabase，重新整理後會還原。
+          Demo 資料模式：尚未登入或尚未連上 Supabase，重新整理後會還原。
         </div>
       )}
       <DailySummary state={state} suggestions={suggestions} source="rule" />

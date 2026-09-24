@@ -81,6 +81,31 @@ Vercel 網頁上直接拖專案資料夾。不推薦，因為沒有版本控制�
 > ```
 > 有輸出（代表被忽略）才準備推 GitHub。沒輸出的話，你的鑰匙會直接推上去。
 
+### 捷徑：Supabase × Vercel 整合（推薦）
+
+Supabase 可以直接把變數寫進你的 Vercel 專案，不用一個一個貼：
+
+1. Supabase → Project Settings → **Integrations** → Vercel → **Install Vercel integration**
+2. 跳到 Vercel 的「Install Supabase」視窗。**預設選的是「Create New Supabase Account」，不要選**：
+   那會透過 Vercel 另開一個新的 Supabase，帳單走 Vercel。改選 **Link Existing Supabase Account** → Continue
+3. Vercel team 選你自己的；授權範圍選 **Specific Projects** → 只勾 `health-twin` → Connect Account
+4. 在 Supabase 的彈出視窗：Organization 選這門課的組織 → Install integration
+5. Supabase project 選 `health-twin`、Vercel project 選 `health-twin` → **Connect project**
+6. 按完畫面可能卡住不動，這是正常的，直接關掉那個分頁，整合已經完成
+7. Vercel → Settings → Environment Variables，會看到 Supabase 寫入的十幾個變數
+8. Deployments → 最新一筆的「⋯」→ **Redeploy**。舊的部署不會自動讀到新變數
+
+整合寫入的變數裡，App 只用到 `NEXT_PUBLIC_SUPABASE_URL` 和 `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+（或 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`，程式兩個都認）。
+
+> **整合也會寫入 `SUPABASE_SERVICE_ROLE_KEY`、`SUPABASE_SECRET_KEY` 和資料庫密碼。**
+> 它們不是 `NEXT_PUBLIC_` 開頭，不會進到瀏覽器；但它們能繞過所有 RLS。
+> 規則只有一條：程式碼永遠不引用它們。`pnpm check-secrets` 會擋下把它們加上 `NEXT_PUBLIC_` 的寫法。
+>
+> 整合寫入的變數只套用在 Production。AI 的 Key 整合不會幫你設，還是要照下面的表自己加。
+
+### 手動設定（不想用整合時）
+
 在 Vercel → Settings → Environment Variables：
 
 | Key | Value | 勾選環境 |
@@ -242,6 +267,8 @@ git push git@github.com:你的帳號/health-twin.git HEAD:main
 | 狀況 | 原因 | 解法 |
 |---|---|---|
 | 本機 OK、線上 500 | 環境變數沒設 | Vercel → Settings → Environment Variables |
+| 裝完整合，線上還是「Demo 資料模式」 | 還沒登入，或還沒 Redeploy | 先開 `/login`：看得到登入表單代表 Supabase 已接上，登入即可；被導回首頁代表變數沒讀到，去 Redeploy |
+| 按完 Connect project 畫面卡住 | 彈出視窗等著被關掉 | 直接關掉那個分頁，到 Vercel 的 Environment Variables 確認變數有寫入 |
 | push 後 Vercel 沒有新部署 | Vercel 沒讀取這個 repo 的權限，或 push 的不是 Production Branch | 見上方「push 了但 Vercel 沒反應？」 |
 | 線上登入失敗 | 帳號沒建或沒 Confirm；或 Supabase 兩個變數沒設 | 見 [03](./03-Supabase_Prompt.md) Step 3.5；Vercel 環境變數 |
 | 重設密碼信的連結開到 localhost | Supabase Site URL 還是本機 | Authentication → URL Configuration 改 Site URL |

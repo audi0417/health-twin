@@ -44,13 +44,38 @@
 
 1. 到 [supabase.com](https://supabase.com/) → New Project
 2. 名字打 `health-twin`（或任何你喜歡的）
+   - 同一頁的 **GitHub (optional)** 選你的 `health-twin` repo（下一步會用到）
 3. Database Password：**產生一組強密碼並存到密碼管理器**（之後課程不會再用到）
 4. Region 選最近的（台灣通常選 `Northeast Asia (Tokyo)` 或 `Southeast Asia (Singapore)`）
 5. 等 1-2 分鐘建好
 
+> 組織（Organization）的方案要是 **Free**。免費方案一個組織最多 2 個進行中的專案，
+> 已經用完的話，另開一個新組織給這門課。
+
 ---
 
-## Step 2：貼 SQL（schema + RLS）
+## Step 1.5：讓 GitHub 自動建資料表（推薦）
+
+repo 裡的 `supabase/migrations/001_init.sql` 就是下一步要貼的 SQL。
+接上 GitHub 整合之後，每次 push 到 `main`，Supabase 會自己把還沒跑過的 migration 套用上去，不用手動貼。
+
+1. Project Settings → **Integrations** → GitHub
+2. 確認 repo 是你的 `health-twin`，Working directory 填 `.`（`supabase/` 資料夾在 repo 根目錄）
+3. 打開 **Deploy to production**，Production branch name 填 `main`，按 **Save changes**
+4. push 一次到 `main`（任何 commit 都可以）
+5. 到 Database → **Migrations** 看到 `001 init`，Database → **Tables** 看到三張表，就成功了
+
+> 同一頁的「Branching / Automatic branching」要 Pro 方案才能開，Free 方案不會產生預覽分支的費用。
+>
+> 之後要改資料表結構，請新增一支 migration 檔案（例如 `002_add_mood.sql`）再 push，
+> 不要只在 SQL Editor 裡改：只在介面改的話，repo 和資料庫會不同步，下一個人 clone 下來拿到的是舊結構。
+> SQL Editor 適合做實驗和查資料，例如 Step 4 的 RLS 測試。
+
+走了這條路，Step 2 的「貼 SQL」可以跳過，但下面關於照片與 Storage 的解說還是要讀。
+
+---
+
+## Step 2：貼 SQL（手動路線；走了 Step 1.5 可跳過）
 
 打開 Dashboard 左邊的 **SQL Editor** → New query，把下面整段貼進去執行。
 
@@ -239,6 +264,9 @@ Dashboard 左下 **Project Settings** → **API**，複製這兩個：
 | anon public | `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
 
 **不要**複製 `service_role`。這門課用不到它，不複製就不可能外流。
+
+> 部署時如果走 [08](./08-部署_Prompt.md) 的 Supabase × Vercel 整合，
+> Vercel 那邊的變數會自動設好；但本機開發仍然要自己填 `.env.local`。
 
 ---
 
