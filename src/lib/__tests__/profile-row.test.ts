@@ -1,6 +1,6 @@
 /* @vitest-environment node */
 import { describe, expect, it } from "vitest";
-import { profileFromRow, profilePatchToRow, type ProfileRow } from "@/lib/profile-row";
+import { diffProfile, profileFromRow, profilePatchToRow, type ProfileRow } from "@/lib/profile-row";
 
 const fullRow: ProfileRow = {
   name: "琳",
@@ -20,9 +20,9 @@ const fullRow: ProfileRow = {
 describe("profileFromRow", () => {
   it("資料庫的 snake_case 目標值要讀進 camelCase 欄位（否則首頁進度與建議全錯）", () => {
     const p = profileFromRow(fullRow);
-    expect([p.calorieTarget, p.proteinTarget, p.waterTarget, p.stepTarget, p.targetWeight]).toEqual([
-      2100, 95, 2200, 9000, 52,
-    ]);
+    expect([p.calorieTarget, p.proteinTarget, p.waterTarget, p.stepTarget, p.targetWeight]).toEqual(
+      [2100, 95, 2200, 9000, 52],
+    );
   });
 
   it("剛建好的帳號只有 name：目標值用資料庫預設，頁面不因 null 壞掉", () => {
@@ -54,5 +54,26 @@ describe("profilePatchToRow", () => {
 
   it("只寫有改的欄位，不會把其他欄位蓋成 undefined", () => {
     expect(profilePatchToRow({ age: 30, name: undefined })).toEqual({ age: 30 });
+  });
+});
+
+describe("diffProfile", () => {
+  const saved = profileFromRow(fullRow);
+
+  it("按儲存時只送出有改的欄位，沒動的欄位不會被覆寫", () => {
+    expect(diffProfile(saved, { ...saved, weight: 55, goal: "增肌" })).toEqual({
+      weight: 55,
+      goal: "增肌",
+    });
+  });
+
+  it("什麼都沒改就不需要存檔", () => {
+    expect(diffProfile(saved, { ...saved, habits: [...saved.habits] })).toEqual({});
+  });
+
+  it("習慣多勾一個也算有改", () => {
+    expect(diffProfile(saved, { ...saved, habits: ["少喝水", "晚睡"] })).toEqual({
+      habits: ["少喝水", "晚睡"],
+    });
   });
 });

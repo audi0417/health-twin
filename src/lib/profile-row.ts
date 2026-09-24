@@ -76,3 +76,21 @@ export function profilePatchToRow(patch: Partial<Profile>): Partial<ProfileRow> 
   }
   return row as Partial<ProfileRow>;
 }
+
+/**
+ * 編輯模式按「儲存」時，只送出真的有改的欄位。
+ * 沒改任何東西就回空物件，呼叫端可以直接略過存檔。
+ */
+export function diffProfile(saved: Profile, draft: Profile): Partial<Profile> {
+  const patch: Record<string, unknown> = {};
+  for (const key of Object.keys(COLUMN) as (keyof Profile)[]) {
+    const before = saved[key];
+    const after = draft[key];
+    const same =
+      Array.isArray(before) && Array.isArray(after)
+        ? before.length === after.length && before.every((v) => after.includes(v))
+        : before === after;
+    if (!same) patch[key] = after;
+  }
+  return patch as Partial<Profile>;
+}
