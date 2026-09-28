@@ -248,8 +248,8 @@ export function CaptureClient() {
                 <div className="mt-2 rounded-xl bg-clay/10 p-3 text-[11px] leading-relaxed text-clay">
                   <strong className="font-semibold">{ai.message}</strong>
                   <br />
-                  在專案根目錄的 <code className="font-mono">.env.local</code> 補上任一家的 API
-                  Key（OpenAI / Anthropic / Google 擇一），重開
+                  在專案根目錄的 <code className="font-mono">.env.local</code> 補上
+                  <code className="font-mono">GOOGLE_GENERATIVE_AI_API_KEY</code>，重開
                   <code className="font-mono">pnpm dev</code> 即可。設定步驟見
                   <code className="font-mono">docs/04-AI飲食分析_Prompt.md</code>。
                 </div>

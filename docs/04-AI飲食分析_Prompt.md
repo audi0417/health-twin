@@ -7,13 +7,12 @@
 
 ## 開始前準備：申請一把 AI 金鑰
 
-AI 金鑰就像一張會員卡，App 拿著它去請 AI 幫忙。三家選一家就好：
+AI 金鑰就像一張會員卡，App 拿著它去請 AI 幫忙。課堂上統一用 **Google**：
 
-| 選哪家 | 去哪裡申請 | 備註 |
-|---|---|---|
-| Google（推薦） | [aistudio.google.com](https://aistudio.google.com/app/apikey) | 免費額度最多 |
-| OpenAI | [platform.openai.com](https://platform.openai.com/api-keys) | 要綁信用卡 |
-| Anthropic（Claude） | [console.anthropic.com](https://console.anthropic.com/) | 有免費額度可以試 |
+1. 到 [aistudio.google.com](https://aistudio.google.com/app/apikey) 用 Google 帳號登入
+2. 按 **Create API key**，複製那串 `AIza` 開頭的金鑰
+
+免費額度就夠整堂課用，不用綁信用卡。
 
 申請到之後，**先存在你自己的記事本，不要貼到群組、不要截圖分享**。
 被別人拿到，他用的額度會算在你頭上。
@@ -28,7 +27,7 @@ AI 看照片幫我估這一餐叫什麼、大概幾大卡、多少蛋白質，�
 
 我的需求：
 - AI 只負責幫我填，數字我看過、可以改，最後由我按「儲存」
-- 我申請了【Google／OpenAI／Anthropic】的金鑰，請告訴我要放在哪裡，
+- 我用的是 Google（Gemini）的金鑰，請告訴我要放在哪裡，
   而且這把金鑰絕對不能讓用 App 的人看到
 - 還沒放金鑰、或 AI 暫時連不上的時候，App 不能壞掉，
   要跟我說「還沒設定 AI」，我還是可以自己手動填
@@ -36,6 +35,9 @@ AI 看照片幫我估這一餐叫什麼、大概幾大卡、多少蛋白質，�
 - 照片看不清楚、或根本不是食物的時候，要老實說，不要亂猜
 - AI 不能給任何醫療建議，不能說我生什麼病、該吃什麼藥
 ```
+
+> 想改用 OpenAI 或 Anthropic（Claude）？課後自己試試跟 AI 說：
+> `我想把 AI 從 Google 換成 OpenAI，請幫我改程式，並告訴我金鑰要放哪裡`
 
 > 想讓 AI 多做一點？例如順便說「這餐的蔬菜不太夠」、或估算糖分——加一行需求就好。
 

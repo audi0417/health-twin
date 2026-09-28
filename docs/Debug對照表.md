@@ -12,7 +12,7 @@
 | 1 | 登入不了 / 一直轉圈 | 帳號沒建好或環境變數 | [→](#1-登入不了--一直轉圈) |
 | 2 | 資料讀不到（空白頁） | RLS policy | [→](#2-資料讀不到空白頁) |
 | 3 | 照片上傳失敗 / 不顯示 | Storage bucket policy | [→](#3-照片上傳失敗--不顯示) |
-| 4 | AI 沒回覆 / 500 | API Key 或 provider | [→](#4-ai-沒回覆--500) |
+| 4 | AI 沒回覆 / 500 | Google API Key | [→](#4-ai-沒回覆--500) |
 | 5 | 本機可以、線上不行 | Vercel 環境變數 | [→](#5-本機可以線上不行) |
 | 6 | 部署失敗 | Build / type error | [→](#6-部署失敗) |
 | 7 | 畫面全白 | 前端 JS error | [→](#7-畫面全白) |
@@ -123,24 +123,23 @@ DevTools → Application → Cookies，有 `sb-*-auth-token` 代表 session 在�
 
 ## 4. AI 沒回覆 / 500
 
-**優先檢查**：API Key 與 provider 設定
+**優先檢查**：Google API Key
 
 ```bash
 # 只印變數名、不印值。= 後面是空的不算有設
-grep -E "^(OPENAI_API_KEY|ANTHROPIC_API_KEY|GOOGLE_GENERATIVE_AI_API_KEY)=.+" .env.local | cut -d= -f1
-grep "^AI_MODEL_PROVIDER=" .env.local
+grep -E "^GOOGLE_GENERATIVE_AI_API_KEY=.+" .env.local | cut -d= -f1
 ```
 注意 `.env.local` 只有 Next.js 會讀，終端機的 shell 讀不到，
-所以別用 `echo $OPENAI_API_KEY` 檢查，那永遠是空的。
+所以別用 `echo $GOOGLE_GENERATIVE_AI_API_KEY` 檢查，那永遠是空的。
 
 **常見狀況**：
 
 | 訊息 | 原因 | 解法 |
 |---|---|---|
 | `401 Unauthorized` | Key 錯或沒額度 | 後台看 usage 與 key 字首 |
-| `403` 地區不支援 | 供應商限制 | 換一家 |
+| `403` 地區不支援 | Google 地區限制 | 換網路環境，或請 AI 幫你改用其他家 |
 | `429 Too Many Requests` | 超過速率限制 | 等一下；或快取常見結果 |
-| `insufficient_quota` | 免費額度用完 | 換供應商或儲值 |
+| `RESOURCE_EXHAUSTED` | 免費額度用完 | 等額度重置，或到 AI Studio 開啟付費 |
 | `503 尚未設定 AI 金鑰` | 我們程式裡的善意錯誤 | 設 Key，或繼續用規則版建議 |
 
 **看後端錯誤**：
@@ -162,8 +161,10 @@ pnpm dev
 Environment Variables，要再設一次。
 
 **檢查方式**：
-- Vercel Dashboard → Settings → Environment Variables，至少要有 Supabase 的兩個，
-  加上你用的那一家 AI Key（和 `AI_MODEL_PROVIDER`），名字要跟 `.env.example` 一字不差
+- Supabase：確認 Vercel → 專案 → **Integrations** 有接上 Supabase 整合，
+  整合會自動帶入 `NEXT_PUBLIC_SUPABASE_URL` 等變數，**不用自己設**
+- Google：Vercel Dashboard → Settings → Environment Variables 要手動加
+  `GOOGLE_GENERATIVE_AI_API_KEY`，名字要跟 `.env.example` 一字不差
 - 改完環境變數要到 Deployments 按 Redeploy，舊的部署不會自動拿到新值
 - 部署後到 Runtime Logs 看有沒有 `undefined` 相關錯誤
 
@@ -332,7 +333,7 @@ grep -A2 "font-sans" src/app/globals.css
 實際上轉圈 10 秒後顯示「尚未設定 AI 金鑰」。
 
 我檢查過：
-- .env.local 有 OPENAI_API_KEY（確認存在，不印值）
+- .env.local 有 GOOGLE_GENERATIVE_AI_API_KEY（確認存在，不印值）
 - pnpm dev 的終端機沒有錯誤
 - DevTools Network 看到 /api/analyze-meal 回 503
 

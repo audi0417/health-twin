@@ -31,7 +31,7 @@
 | Node.js 20+ | 建議用 22（專案的 `.nvmrc`） |
 | pnpm | `npm i -g pnpm` |
 | Supabase 帳號 | 免費方案就夠（第 3 堂建立） |
-| 任一 AI 供應商 Key | OpenAI / Anthropic / Google 擇一（第 4 堂設定） |
+| Google AI Studio Key | Gemini，免費額度即可（第 4 堂設定） |
 | 手機 | 部署到 Vercel 後用手機開（第 10 堂，文件 08） |
 
 > **這個 App 沒有假資料**。畫面上的每個數字都來自你自己的 Supabase，
@@ -139,7 +139,7 @@ src/
 │  └─ api/               # 三支 Route Handler，AI 在這裡呼叫
 ├─ components/app/        # UI 元件（Client 與 Server 分清楚）
 ├─ lib/
-│  ├─ ai.ts              # 供應商小帽子：改 .env 換廠商
+│  ├─ ai.ts              # AI 模型設定（Demo 只接 Google）
 │  ├─ schemas/           # zod schemas＝AI 輸出合約＝表單形狀
 │  ├─ prompts/           # 八支 system prompt
 │  ├─ supabase/          # SSR clients（server / browser / proxy）
@@ -159,7 +159,7 @@ src/
 | **TypeScript** | prompt 與 UI 共用同一份型別 |
 | **Tailwind v4** | 設計 token 寫在 CSS 裡，`@theme inline` |
 | **Supabase SSR** | cookie-based session，RLS 是安全界線 |
-| **Vercel AI SDK 7** | `generateObject()` + zod，換廠商不改程式 |
+| **Vercel AI SDK 7** | `generateObject()` + zod，換廠商只改 `ai.ts` |
 | **zod 4** | schema 同時是 AI 合約、表單、驗證 |
 | **vitest** | 只測規則引擎這種有明確對錯的東西 |
 
@@ -204,9 +204,9 @@ A：Next.js 16 把它改名 `proxy.ts`，且不再支援 edge runtime。
 A：Next.js 16 移除了所有同步的 request API。
 `params`、`searchParams`、`headers()` 也一樣。
 
-**Q：我可以只用 OpenAI / 只用 Anthropic / 只用 Google 嗎？**
-A：可以。設一家的 Key 就好，`src/lib/ai.ts` 會自動選。
-想指定就設 `AI_MODEL_PROVIDER`。
+**Q：可以改用 OpenAI 或 Anthropic 嗎？**
+A：Demo 版只接 Google。想換的話，請 AI 幫你改 `src/lib/ai.ts`
+（例如：「把 AI 從 Google 換成 OpenAI」），其他檔案不用動。
 
 **Q：一定要接 Supabase 嗎？**
 A：要。資料全部存在 Supabase，沒接的話所有頁面都會導到設定頁。
