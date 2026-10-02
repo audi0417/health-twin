@@ -2,13 +2,13 @@
 -- 智慧健康分身：資料表 + Row Level Security
 -- ============================================
 --
--- 【教學重點】這份 SQL 是第 3 堂課的教材。
+-- 【教學重點】這份 SQL 是 2-4 節分享給學員的代碼。
 --  你可以不執行它、只看 Dashboard，但建議照著做一次：
 --  「親手貼一次、看到 Success」與「只看文件」的理解深度差很多。
 --
 --  執行方式：Supabase Dashboard → SQL Editor → New query
 --  → 把整段貼進去 → Run。
---  或本地端：supabase db push（見 docs/03 的 Step 5）。
+--  或本地端：supabase db push。
 --
 --  這支檔案只有「建立」沒有「銷毀」——它設計成可以重複執行
 --  （idempotent），貼兩次也不會壞。

@@ -2,7 +2,7 @@
  * Supabase 公開設定（URL + 公開金鑰）的唯一讀取點
  *
  * 【教學重點】公開金鑰有兩種名字，指的是同一種「可以放前端」的鑰匙：
- *  - NEXT_PUBLIC_SUPABASE_ANON_KEY：手動設定時用的名字（.env.example、docs/03）
+ *  - NEXT_PUBLIC_SUPABASE_ANON_KEY：手動設定時用的名字（.env.example）
  *  - NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY：Vercel × Supabase 整合自動寫入的名字
  * 兩個都接受，學員走哪條路都能直接跑。
  *

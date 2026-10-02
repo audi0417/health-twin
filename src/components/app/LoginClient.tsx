@@ -15,7 +15,7 @@ import { getSupabaseBrowser } from "@/lib/supabase/browser";
  *
  * 【為什麼沒有「註冊」按鈕】
  *  這是個人用的 App：帳號在 Supabase 後台手動建一次就好（見
- *  docs/03 的「建立你的帳號」），App 裡不開放註冊。
+ *  docs/2-4 的「建立你的登入帳號」），App 裡不開放註冊。
  *  少一個對外開放的入口，就少一個被濫用的面——
  *  「需要註冊才能用」對個人工具來說是沒必要的攻擊面。
  *
@@ -109,7 +109,7 @@ export function LoginClient() {
       <p className="mt-4 text-center text-[11px] leading-relaxed text-step">
         帳號在 Supabase 後台建立，App 不開放註冊。
         <br />
-        步驟見 <code className="font-mono">docs/03-Supabase_Prompt.md</code>。
+        步驟見 <code className="font-mono">docs/2-4_Supabase資料永久保存.md</code>。
       </p>
     </div>
   );

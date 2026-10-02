@@ -19,7 +19,7 @@ function setEnv(env: Record<string, string>) {
 }
 
 describe("Supabase 公開設定", () => {
-  it("手動設定 ANON_KEY 的學員：視為已設定（docs/03 的路線）", () => {
+  it("手動設定 ANON_KEY 的學員：視為已設定（docs/2-4 的路線）", () => {
     setEnv({ NEXT_PUBLIC_SUPABASE_URL: URL, NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon" });
     expect(isSupabaseConfigured()).toBe(true);
   });

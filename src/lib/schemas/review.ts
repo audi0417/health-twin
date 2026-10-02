@@ -9,7 +9,7 @@ import { z } from "zod";
  *  - lever 只能一個（人一次只能改一件事）
  *  - trend 有「資料不足」這個選項，不夠就不准硬擠出趨勢
  *
- * 對應 docs/07 的 prompt。
+ * 對應 docs/4-4 的 prompt。
  */
 
 export const REVIEW_METRICS = ["熱量", "蛋白質", "飲水", "步數", "睡眠"] as const;

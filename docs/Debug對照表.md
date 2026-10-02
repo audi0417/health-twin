@@ -79,7 +79,7 @@ alter table public.meals enable row level security;
 ```
 
 **B. 回出別人的資料**：
-你的 policy 寫錯了。對照 [03 Supabase](./03-Supabase_Prompt.md) Step 2 的
+你的 policy 寫錯了。對照 [2-4 Supabase](./2-4_Supabase資料永久保存.md) 第二步 的
 policy，特別注意 `using (auth.uid() = user_id)` 有沒有寫。
 
 **確認前端有登入**：
@@ -209,7 +209,7 @@ pnpm build       # 必過
    Repository access 有沒有包含這個 repo（私有 repo 最常卡這裡）
 3. Vercel 專案 Settings → Git 的 Production Branch 是不是你 push 的分支
 
-詳見 [08 部署](./08-部署_Prompt.md)。
+詳見 [2-3 Vercel](./2-3_Vercel放上網路.md)。
 
 ---
 

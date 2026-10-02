@@ -31,7 +31,7 @@ export default function Page() {
       </div>
 
       <p className="mt-4 text-center text-[11px] leading-relaxed text-step">
-        完整步驟見 <code className="font-mono">docs/03-Supabase_Prompt.md</code>。
+        完整步驟見 <code className="font-mono">docs/2-4_Supabase資料永久保存.md</code>。
       </p>
     </div>
   );

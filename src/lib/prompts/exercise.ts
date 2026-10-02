@@ -3,7 +3,7 @@ import { MEDICAL_DISCLAIMER } from "@/lib/prompts/shared";
 /**
  * 02｜運動菜單生成
  *
- * 對應 docs/06。安全是這支 prompt 的第一優先。
+ * 對應 docs/4-2。安全是這支 prompt 的第一優先。
  */
 
 export const EXERCISE_SYSTEM = `

@@ -4,7 +4,7 @@ import { MEDICAL_DISCLAIMER } from "@/lib/prompts/shared";
  * 05｜補水提醒
  *
  * 這支刻意設計成「短任務」——它不是顧問，是提醒。
- * 課堂用它在第 7 堂示範「愈小的任務，prompt 愈短」。
+ * 課堂用它在 5-4 節示範「愈小的任務，prompt 愈短」。
  */
 
 export const HYDRATION_SYSTEM = `
