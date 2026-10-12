@@ -114,3 +114,23 @@ describe("沒記的天不當成 0", () => {
     expect(buildSuggestions(s).some((t) => t.includes("步數達標"))).toBe(false);
   });
 });
+
+describe("dayTotals：運動與睡眠", () => {
+  it("同一天好幾筆運動，分鐘數要加起來", () => {
+    const base = seedState();
+    const s: AppState = {
+      ...base,
+      workouts: [
+        ...base.workouts,
+        { id: "x", date: dateKey(), time: "20:00", kind: "重訓", minutes: 20, feeling: "剛好" },
+      ],
+    };
+    expect(dayTotals(s, dateKey()).exerciseMinutes).toBe(30 + 20);
+  });
+
+  it("沒記睡眠品質與精力的那天是 undefined，不是 0", () => {
+    const t = dayTotals(seedState(), daysAgoKey(2));
+    expect(t.sleepQuality).toBeUndefined();
+    expect(t.energy).toBeUndefined();
+  });
+});

@@ -25,6 +25,10 @@ export interface ProfileRow {
   water_target: number | null;
   step_target: number | null;
   habits: string[] | null;
+  // 4-1：002_exercise_sleep.sql 加的欄位；還沒跑 002 的專案讀到 undefined
+  training_goal?: Profile["trainingGoal"] | null;
+  experience?: Profile["experience"] | null;
+  body_notes?: string | null;
 }
 
 // 與 supabase/migrations/001_init.sql 的欄位預設值一致
@@ -49,6 +53,10 @@ export function profileFromRow(row: ProfileRow): Profile {
     waterTarget: row.water_target ?? DEFAULT_TARGETS.waterTarget,
     stepTarget: row.step_target ?? DEFAULT_TARGETS.stepTarget,
     habits: row.habits ?? [],
+    trainingGoal: row.training_goal ?? "體能提升",
+    // 沒填就當新手：AI 教練從保守開始
+    experience: row.experience ?? "新手",
+    bodyNotes: row.body_notes ?? "",
   };
 }
 
@@ -65,6 +73,9 @@ const COLUMN: Record<keyof Profile, keyof ProfileRow> = {
   waterTarget: "water_target",
   stepTarget: "step_target",
   habits: "habits",
+  trainingGoal: "training_goal",
+  experience: "experience",
+  bodyNotes: "body_notes",
 };
 
 /** 只轉有傳進來的欄位：個人檔案頁每次只改一個欄位 */

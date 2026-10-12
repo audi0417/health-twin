@@ -10,13 +10,16 @@
 const MAX_SIDE = 900;
 const QUALITY = 0.8;
 
-export const downscaleToDataUrl = (file: File): Promise<string> =>
+/**
+ * 截圖上的字比餐點細，縮太小 AI 會讀錯數字，所以截圖用 maxSide = 1600。
+ */
+export const downscaleToDataUrl = (file: File, maxSide = MAX_SIDE): Promise<string> =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       try {
-        const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
         const c = document.createElement("canvas");
         c.width = Math.round(img.width * scale);
         c.height = Math.round(img.height * scale);

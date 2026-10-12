@@ -15,13 +15,19 @@ import { dateKey, lastNDays } from "@/lib/date";
 export const dayTotals = (s: AppState, date: string) => {
   const meals = s.meals.filter((m) => m.date === date);
   const log = s.logs.find((l) => l.date === date);
+  const workouts = s.workouts.filter((w) => w.date === date);
   return {
     calories: meals.reduce((a, m) => a + m.calories, 0),
     protein: meals.reduce((a, m) => a + m.protein, 0),
     water: log?.water ?? 0,
     steps: log?.steps ?? 0,
     sleep: log?.sleep ?? 0,
+    // 自評分數沒記就是 undefined，不補 0
+    sleepQuality: log?.sleepQuality,
+    energy: log?.energy,
+    exerciseMinutes: workouts.reduce((a, w) => a + w.minutes, 0),
     meals,
+    workouts,
   };
 };
 

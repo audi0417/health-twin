@@ -122,7 +122,8 @@ Supabase 則是必要的：沒登入會被導到 `/login`，沒設定會被導�
 
 - `docs/Debug對照表.md` — 卡住時先查這裡
 - `docs/課後Challenge.md` — 課後七個延伸改造
-- `supabase/migrations/001_init.sql` — 三張表 + RLS + 註冊 trigger
+- `supabase/migrations/001_init.sql` — 三張表 + RLS + 註冊 trigger（2-4）
+- `supabase/migrations/002_exercise_sleep.sql` — 運動紀錄表、睡眠與精力欄位、訓練目標（4-1、4-3）。**示範版要先跑 001 再跑 002**
 
 ---
 
@@ -140,7 +141,7 @@ src/
 │  │  └─ profile/        # 個人檔案（AI 的 Context 原料）
 │  ├─ login/             # 登入（在 (app) 之外，無 TabBar；帳號在 Supabase 後台建）
 │  ├─ manifest.ts        # 加到手機主畫面：名字、圖示、全螢幕（圖示在 public/ 與 apple-icon.png）
-│  └─ api/               # 三支 Route Handler，AI 在這裡呼叫
+│  └─ api/               # 四支 Route Handler，AI 在這裡呼叫（餐點、截圖、運動菜單、回顧）
 ├─ components/app/        # UI 元件（Client 與 Server 分清楚）
 ├─ lib/
 │  ├─ ai.ts              # AI 模型設定（Demo 只接 Google）
@@ -194,7 +195,10 @@ zustand（Server Components + Actions 就夠）。
 3. **數據頁**：圖表全是純 CSS，今日回顧卡背景載入
 4. **個人檔案**：改一個習慣（例如勾「常吃外食」），
    回首頁看建議有沒有變。個人化就是從這些欄位來的
-5. **運動頁**：把時間拉到 15 分鐘，看 cautions 卡片
+5. **拍照頁 → 運動**：記一筆「重訓 45 分鐘」，或上傳運動 App 截圖讓 AI 讀（4-1）
+6. **拍照頁 → 睡眠**：填幾點睡、幾點起，時數自動算；再點睡眠品質與精力（4-3）
+7. **我的 → 你的運動**：設訓練目標、運動經驗，寫「膝蓋不好」
+8. **運動頁**：把時間拉到 15 分鐘，看 cautions 卡片；菜單會照第 7 步的設定避開膝蓋
 
 ---
 

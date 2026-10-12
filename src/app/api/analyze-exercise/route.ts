@@ -50,12 +50,22 @@ export async function POST(request: Request) {
   // 沒記的那天 sleep 是 0，不能算進平均，否則新帳號永遠被當成「睡眠不足」
   const sleepAvg = avgOf(last3.map((d) => d.sleep).filter((h) => h > 0));
   const stepsToday = dayTotals(state, dateKey()).steps;
+  // 4-1 的運動紀錄：近 3 天做了什麼、累不累，讓 AI 避開昨天練過的、累的就排輕一點
+  const recentWorkouts = last3
+    .flatMap((d) => d.workouts)
+    .map((w) => `${w.date} ${w.kind} ${w.minutes} 分鐘（感覺${w.feeling}）`);
 
   const contextLines = [
     buildProfileContext(profile),
     "",
+    "【運動設定】",
+    `訓練目標：${profile.trainingGoal}`,
+    `運動經驗：${profile.experience}`,
+    `身體要注意的地方：${profile.bodyNotes || "無"}`,
+    "",
     "【今日與近期狀態】",
     `今天步數 ${stepsToday} 步`,
+    `近 3 天運動紀錄：${recentWorkouts.length ? recentWorkouts.join("；") : "無紀錄"}`,
     sleepAvg === null
       ? "近 3 天沒有睡眠紀錄"
       : `近 3 天平均睡眠 ${sleepAvg.toFixed(1)} 小時${sleepAvg < 6 ? "（睡眠不足，請安排低強度或休息）" : ""}`,

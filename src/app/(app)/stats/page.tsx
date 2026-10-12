@@ -113,8 +113,14 @@ export default async function Page() {
             rows={rows.map((r) => ({
               label: weekdayZh(r.date),
               hours: r.sleep,
+              quality: r.sleepQuality,
+              energy: r.energy,
             }))}
           />
+          <p className="mt-2 text-[10px] leading-relaxed text-step">
+            <span className="font-semibold text-primary">綠字</span>是睡眠品質、
+            <span className="font-semibold text-clay">橘字</span>是白天精力（1–5 分，自評）
+          </p>
         </div>
       </section>
     </div>

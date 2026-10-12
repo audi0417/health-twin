@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Plus, Trash2, X, Droplets, Footprints, Moon } from "lucide-react";
+import { Plus, Trash2, Droplets, Footprints, Moon, Dumbbell } from "lucide-react";
 import type { AppState, MealType } from "@/lib/types";
 import { dateKey } from "@/lib/date";
-import { addMeal, removeMeal, upsertLog } from "@/lib/actions";
+import { removeMeal, removeWorkout, upsertLog } from "@/lib/actions";
 import { PageHeader } from "@/components/app/PageHeader";
 import { UploadSheet } from "@/components/app/UploadSheet";
 
@@ -29,6 +29,15 @@ export function RecordsClient({ state, defaultOpen = false }: { state: AppState;
     return acc;
   }, {});
   const dates = Object.keys(grouped).sort((a, b) => (a < b ? 1 : -1));
+
+  const todayWorkouts = state.workouts
+    .filter((w) => w.date === t)
+    .sort((a, b) => (a.time < b.time ? -1 : 1));
+  const sleepBits = [
+    todayLog.bedTime && todayLog.wakeTime ? `${todayLog.bedTime}–${todayLog.wakeTime}` : null,
+    todayLog.sleepQuality ? `睡眠品質 ${todayLog.sleepQuality}/5` : null,
+    todayLog.energy ? `精力 ${todayLog.energy}/5` : null,
+  ].filter(Boolean);
 
   const closeSheet = () => setOpen(false);
 
@@ -81,8 +90,49 @@ export function RecordsClient({ state, defaultOpen = false }: { state: AppState;
               }
             />
           </div>
+          <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+            {sleepBits.length
+              ? `昨晚 ${sleepBits.join(" · ")}`
+              : "睡眠品質與精力還沒記，按右上角「上傳」→「睡眠」"}
+          </p>
         </div>
       </section>
+
+      {/* 今天的運動：一天可以好幾筆（4-1） */}
+      {todayWorkouts.length > 0 && (
+        <section className="animate-rise mt-5 px-5">
+          <div className="mb-2 flex items-baseline justify-between">
+            <p className="text-xs font-semibold text-muted-foreground">今天的運動</p>
+            <p className="font-display text-sm font-semibold text-clay">
+              {todayWorkouts.reduce((a, w) => a + w.minutes, 0)} 分鐘
+            </p>
+          </div>
+          <ul className="card-surface divide-y divide-border/70 overflow-hidden">
+            {todayWorkouts.map((w) => (
+              <li key={w.id} className="flex items-center gap-3 p-3">
+                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-clay/10 text-clay">
+                  <Dumbbell className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{w.kind}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {w.time} · {w.feeling}
+                    {w.calories ? ` · 消耗 ${w.calories} 大卡` : ""}
+                  </p>
+                </div>
+                <p className="font-display text-sm font-semibold">{w.minutes} 分</p>
+                <button
+                  onClick={() => startTransition(() => void removeWorkout(w.id))}
+                  className="grid size-8 place-items-center rounded-full text-step active:bg-muted"
+                  aria-label="刪除"
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* 餐點列表：依日期分組 */}
       <section className="mt-5 space-y-5 px-5">
@@ -135,7 +185,7 @@ export function RecordsClient({ state, defaultOpen = false }: { state: AppState;
         ))}
       </section>
 
-      {open && <UploadSheet onClose={closeSheet} />}
+      {open && <UploadSheet logs={state.logs} onClose={closeSheet} />}
     </div>
   );
 }

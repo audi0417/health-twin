@@ -77,7 +77,16 @@ export function BarChart({
   );
 }
 
-export function SleepRow({ rows }: { rows: { label: string; hours: number }[] }) {
+/**
+ * 睡眠：時數一條、品質與精力兩個小分數（4-3）
+ * 沒記的一律顯示「–」，不畫成 0——0 分和沒記是兩回事。
+ */
+export function SleepRow({
+  rows,
+}: {
+  rows: { label: string; hours: number; quality?: number; energy?: number }[];
+}) {
+  const score = (v?: number) => (v ? String(v) : "–");
   return (
     <div className="mt-3 flex items-end gap-1.5">
       {rows.map((r, i) => (
@@ -91,6 +100,12 @@ export function SleepRow({ rows }: { rows: { label: string; hours: number }[] })
               style={{ width: `${Math.min(100, (r.hours / 9) * 100)}%` }}
             />
           </div>
+          <span className="font-display text-[11px] font-semibold text-primary">
+            {score(r.quality)}
+          </span>
+          <span className="font-display text-[11px] font-semibold text-clay">
+            {score(r.energy)}
+          </span>
           <span className="text-[10px] text-muted-foreground">{r.label}</span>
         </div>
       ))}

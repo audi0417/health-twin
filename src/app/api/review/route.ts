@@ -26,10 +26,25 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /** 把某一天的紀錄壓成給模型看的一行 */
-function dayLine(d: { date: string; calories: number; protein: number; water: number; steps: number; sleep: number }) {
+function dayLine(d: {
+  date: string;
+  calories: number;
+  protein: number;
+  water: number;
+  steps: number;
+  sleep: number;
+  sleepQuality?: number;
+  energy?: number;
+  exerciseMinutes: number;
+}) {
   // 0 代表沒記，寫成「未記」，免得模型把沒記讀成「沒喝水、沒睡覺」
   const or = (v: number, text: string) => (v > 0 ? text : "未記");
-  return `${shortDate(d.date)}：熱量 ${d.calories} 大卡 / 蛋白質 ${d.protein} g / 飲水 ${or(d.water, `${d.water} ml`)} / 步數 ${or(d.steps, `${d.steps}`)} / 睡眠 ${or(d.sleep, `${d.sleep} 小時`)}`;
+  const score = (v: number | undefined) => (v ? `${v}/5` : "未記");
+  return (
+    `${shortDate(d.date)}：熱量 ${d.calories} 大卡 / 蛋白質 ${d.protein} g / 飲水 ${or(d.water, `${d.water} ml`)}` +
+    ` / 步數 ${or(d.steps, `${d.steps}`)} / 運動 ${or(d.exerciseMinutes, `${d.exerciseMinutes} 分鐘`)}` +
+    ` / 睡眠 ${or(d.sleep, `${d.sleep} 小時`)} / 睡眠品質 ${score(d.sleepQuality)} / 白天精力 ${score(d.energy)}`
+  );
 }
 
 /** 組【資料】段落。數字以外的欄位（email、id）一律不送給模型 */
@@ -37,7 +52,9 @@ function buildDataContext(state: AppState, range: "daily" | "weekly") {
   const today = dateKey();
   const todayTotals = dayTotals(state, today);
   const week = lastNDays(7).map((d) => ({ date: d, ...dayTotals(state, d) }));
-  const loggedDays = week.filter((d) => d.meals.length > 0 || d.sleep > 0).length;
+  const loggedDays = week.filter(
+    (d) => d.meals.length > 0 || d.sleep > 0 || d.workouts.length > 0,
+  ).length;
 
   const lines = [
     buildProfileContext(state.profile),

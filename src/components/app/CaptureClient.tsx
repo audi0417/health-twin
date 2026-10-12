@@ -3,20 +3,23 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, ImagePlus, RotateCcw, Sparkles, Loader2 } from "lucide-react";
-import type { MealType } from "@/lib/types";
+import type { DailyLog, MealType } from "@/lib/types";
 import { dateKey } from "@/lib/date";
 import { downscaleToDataUrl } from "@/lib/image";
 import { addMeal } from "@/lib/actions";
 import { PageHeader } from "@/components/app/PageHeader";
 import { RecordKindTabs, type RecordKind } from "@/components/app/RecordKindTabs";
 import { QuickLogForm } from "@/components/app/QuickLogForm";
+import { WorkoutForm } from "@/components/app/WorkoutForm";
+import { SleepForm } from "@/components/app/SleepForm";
 
 const MEAL_TYPES: MealType[] = ["早餐", "午餐", "晚餐", "點心"];
 
 const HEADERS: Record<RecordKind, { eyebrow: string; title: string }> = {
   meal: { eyebrow: "Snap a meal", title: "拍下這一餐" },
   water: { eyebrow: "Log water", title: "記一杯水" },
-  steps: { eyebrow: "Log activity", title: "記下今天的活動" },
+  exercise: { eyebrow: "Log a workout", title: "記下今天的運動" },
+  sleep: { eyebrow: "Log sleep", title: "記下昨晚的睡眠" },
 };
 
 /** 依現在時間猜餐別：這是「常識」，AI 會做得更好，但先有基本款 */
@@ -38,7 +41,8 @@ type AiState =
 /**
  * 拍照頁（Client Component）
  *
- * 上方切換 餐點／飲水／運動。餐點走拍照流程，飲水與運動用快速紀錄表單。
+ * 上方切換 餐點／飲水／運動／睡眠。餐點走拍照流程；飲水用快速紀錄表單；
+ * 運動（4-1）與睡眠（4-3）各有自己的表單，也都能上傳截圖讓 AI 讀。
  *
  * 餐點流程：拍照/選圖 → 壓縮 → （D3 後）AI 辨識預填 → 使用者確認 → 儲存
  *
@@ -47,7 +51,7 @@ type AiState =
  *  有設 key   → 按下去三秒內自動填好名字/大卡/蛋白質，使用者檢查後儲存。
  * 這樣課堂示範時，前後兩種狀態都能 Live Demo，不用改程式碼。
  */
-export function CaptureClient() {
+export function CaptureClient({ logs }: { logs: DailyLog[] }) {
   const router = useRouter();
   const [kind, setKind] = useState<RecordKind>("meal");
   const camRef = useRef<HTMLInputElement>(null);
@@ -155,7 +159,11 @@ export function CaptureClient() {
       {kind !== "meal" ? (
         <section className="animate-rise px-5">
           <div className="card-surface p-4">
-            <QuickLogForm key={kind} kind={kind} onSaved={() => router.push("/records")} />
+            {kind === "water" && (
+              <QuickLogForm kind="water" onSaved={() => router.push("/records")} />
+            )}
+            {kind === "exercise" && <WorkoutForm onSaved={() => router.push("/records")} />}
+            {kind === "sleep" && <SleepForm logs={logs} onSaved={() => router.push("/records")} />}
           </div>
         </section>
       ) : (

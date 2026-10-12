@@ -26,6 +26,9 @@ export const seedState = (): AppState => {
       waterTarget: 2000,
       stepTarget: 8000,
       habits: ["常吃外食", "少喝水"],
+      trainingGoal: "減脂",
+      experience: "偶爾",
+      bodyNotes: "",
     },
     meals: [
       { id: "s1", date: t, time: "08:10", type: "早餐", name: "鮪魚蛋三明治＋無糖豆漿", calories: 420, protein: 24 },
@@ -44,13 +47,18 @@ export const seedState = (): AppState => {
       { id: "s14", date: daysAgoKey(6), time: "12:10", type: "午餐", name: "雞肉捲餅", calories: 580, protein: 30 },
     ],
     logs: [
-      { date: t, water: 1500, steps: 6240, sleep: 7.2 },
-      { date: daysAgoKey(1), water: 1800, steps: 8900, sleep: 6.5 },
+      { date: t, water: 1500, steps: 6240, sleep: 7.2, bedTime: "23:40", wakeTime: "06:50", sleepQuality: 4, energy: 4 },
+      { date: daysAgoKey(1), water: 1800, steps: 8900, sleep: 6.5, sleepQuality: 3, energy: 3 },
       { date: daysAgoKey(2), water: 1200, steps: 5400, sleep: 7.8 },
       { date: daysAgoKey(3), water: 2100, steps: 10200, sleep: 7.0 },
       { date: daysAgoKey(4), water: 1600, steps: 7300, sleep: 6.2 },
       { date: daysAgoKey(5), water: 1400, steps: 4800, sleep: 7.5 },
       { date: daysAgoKey(6), water: 1900, steps: 9100, sleep: 6.9 },
+    ],
+    workouts: [
+      { id: "w1", date: t, time: "07:00", kind: "快走", minutes: 30, feeling: "剛好" },
+      { id: "w2", date: daysAgoKey(1), time: "19:30", kind: "重訓", minutes: 40, feeling: "很累" },
+      { id: "w3", date: daysAgoKey(3), time: "18:00", kind: "瑜伽", minutes: 25, feeling: "輕鬆" },
     ],
   };
 };
