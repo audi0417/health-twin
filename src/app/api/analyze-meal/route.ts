@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { generateObject } from "ai";
 import { getModel, MissingAiKeyError } from "@/lib/ai";
 import { MealRecognitionSchema, MEAL_TYPES } from "@/lib/schemas/meal";
-import { ANALYZE_MEAL_SYSTEM } from "@/lib/prompts/analyze-meal";
+import { ANALYZE_MEAL_SYSTEM, buildMealContext } from "@/lib/prompts/analyze-meal";
+import { loadState } from "@/lib/actions";
+import { dateKey } from "@/lib/date";
+import { dayTotals } from "@/lib/suggestions";
 
 /**
  * POST /api/analyze-meal
@@ -17,6 +20,9 @@ import { ANALYZE_MEAL_SYSTEM } from "@/lib/prompts/analyze-meal";
  *
  * 這支 API 本身不存資料——存是前端按「儲存」之後，
  * 透過 addMeal Server Action 做的。職責分離。
+ *
+ * 3-1「依目標給建議」：送照片前先讀使用者的個人檔案（長期記憶）
+ * 和今天已經吃的量，一起放進 prompt，AI 才能說「吃完這餐今天約 1,650 / 2,000 大卡」。
  */
 
 // 圖片可能很大，不要被快取、也不要在 build 時預先跑
@@ -53,6 +59,15 @@ export async function POST(request: Request) {
   const typeHint =
     type && (MEAL_TYPES as readonly string[]).includes(type) ? type : undefined;
 
+  // 長期記憶：目標、習慣、每日目標數字，加上今天已經吃的量
+  const state = await loadState();
+  const today = dayTotals(state, dateKey());
+  const context = buildMealContext(state.profile, {
+    calories: today.calories,
+    protein: today.protein,
+    mealCount: today.meals.length,
+  });
+
   try {
     const { object } = await generateObject({
       model: getModel(),
@@ -65,8 +80,9 @@ export async function POST(request: Request) {
             {
               type: "text",
               text:
-                "請辨識這一餐，估計熱量與蛋白質，並判斷用餐情境。" +
-                (typeHint ? `使用者指定的餐別是「${typeHint}」。` : ""),
+                "請辨識這一餐，估計熱量與蛋白質，判斷用餐情境，並依我的目標給一句建議。" +
+                (typeHint ? `使用者指定的餐別是「${typeHint}」。` : "") +
+                `\n\n${context}`,
             },
             { type: "image", image },
           ],
@@ -74,7 +90,8 @@ export async function POST(request: Request) {
       ],
     });
 
-    return NextResponse.json(object);
+    // 一併回傳目標，前端顯示「依你的目標（減脂）」
+    return NextResponse.json({ ...object, goal: state.profile.goal });
   } catch (err) {
     // 缺 Key：這是可預期的、前端要處理的狀態
     if (err instanceof MissingAiKeyError) {

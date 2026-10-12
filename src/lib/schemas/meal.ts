@@ -68,6 +68,13 @@ export const MealRecognitionSchema = z.object({
     .string()
     .max(40)
     .describe("這個情境下最該注意的一件事，30 字以內"),
+
+  advice: z
+    .string()
+    .max(60)
+    .describe(
+      "依使用者的目標與今天已經吃的量，給這一餐一句建議，40 字以內。只講一件最重要的事，要引用數字，不說教、不用「你應該」。照片不是食物時寫「這張照片沒有餐點」",
+    ),
 });
 
 export type MealRecognition = z.infer<typeof MealRecognitionSchema>;
