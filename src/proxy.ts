@@ -32,9 +32,10 @@ export async function proxy(request: NextRequest) {
 /**
  * matcher：只跑在 app 路由，不跑靜態資源。
  * 沒設 matcher 會連 CSS/JS/圖片都攔到，登入邏輯會把頁面弄壞。
+ * manifest.webmanifest 也要放行：手機在「加到主畫面」時讀它，還沒登入也要讀得到。
  */
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

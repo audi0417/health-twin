@@ -118,7 +118,7 @@ Supabase 則是必要的：沒登入會被導到 `/login`，沒設定會被導�
 ### 其他
 
 - `docs/Debug對照表.md` — 卡住時先查這裡
-- `docs/課後Challenge.md` — 課後五個延伸改造
+- `docs/課後Challenge.md` — 課後七個延伸改造
 - `supabase/migrations/001_init.sql` — 三張表 + RLS + 註冊 trigger
 
 ---
@@ -136,6 +136,7 @@ src/
 │  │  ├─ exercise/       # 運動顧問（cautions 置頂）
 │  │  └─ profile/        # 個人檔案（AI 的 Context 原料）
 │  ├─ login/             # 登入（在 (app) 之外，無 TabBar；帳號在 Supabase 後台建）
+│  ├─ manifest.ts        # 加到手機主畫面：名字、圖示、全螢幕（圖示在 public/ 與 apple-icon.png）
 │  └─ api/               # 三支 Route Handler，AI 在這裡呼叫
 ├─ components/app/        # UI 元件（Client 與 Server 分清楚）
 ├─ lib/
