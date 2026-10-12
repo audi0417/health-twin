@@ -129,6 +129,7 @@ Supabase 的 Storage 裡【有／沒有】放照片的 bucket。
 **先自己看一眼**
 
 1. **Supabase**：Vercel 專案 → **Integrations**，有沒有接上 Supabase，選的是不是你第 3 堂建的那個專案？
+   （網路上的版本登得進去、但資料是空的，通常就是整合時不小心建了一個新的 Supabase 專案）
 2. **Google 金鑰**：Vercel 專案 → **Settings** → **Environment Variables**，
    有沒有一個名字跟你 `.env.local` 裡**一字不差**的 Google 金鑰？
 3. 改完設定後，有沒有到 **Deployments** 按 **Redeploy**？舊的版本不會自己拿到新設定。
