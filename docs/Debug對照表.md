@@ -77,7 +77,7 @@
    - 有：問題只在照片，往下做
    - 沒有：看 [#9](#9-存了重新整理就不見)
 2. 到 Supabase 左邊選單 **Storage**，有沒有一個放照片的 bucket？
-   沒有的話，代表 03 那段 SQL 沒跑完，回 [03](./03-Supabase_Prompt.md) 重貼一次。
+   沒有的話，代表 2-4 那段 SQL 沒跑完，回 [2-4](./2-4_Supabase存資料.md) 重貼一次。
 3. 照片是不是很大（手機原圖好幾 MB）？
 
 **跟 AI 說**
@@ -128,7 +128,7 @@ Supabase 的 Storage 裡【有／沒有】放照片的 bucket。
 
 **先自己看一眼**
 
-1. **Supabase**：Vercel 專案 → **Integrations**，有沒有接上 Supabase，選的是不是你第 3 堂建的那個專案？
+1. **Supabase**：Vercel 專案 → **Integrations**，有沒有接上 Supabase，連的是不是你 2-4 建的那個專案？
    （網路上的版本登得進去、但資料是空的，通常就是整合時不小心建了一個新的 Supabase 專案）
 2. **Google 金鑰**：Vercel 專案 → **Settings** → **Environment Variables**，
    有沒有一個名字跟你 `.env.local` 裡**一字不差**的 Google 金鑰？
@@ -305,7 +305,7 @@ Supabase 的 Table Editor 裡【有／沒有】這筆資料。
 
 ---
 
-## 課堂練習：故意弄壞再修回來（第 11 堂）
+## 練習：故意弄壞再修回來
 
 挑一個做，弄壞之後只看這份對照表修回來：
 

@@ -3,7 +3,7 @@ import { MEDICAL_DISCLAIMER, TAIWAN_FOOD_CONTEXT } from "@/lib/prompts/shared";
 /**
  * 01｜餐點拍照辨識（多模態）
  *
- * 對應 docs/04 + docs/05 的教學內容。
+ * 對應 docs/3-1 + docs/3-2 的教學內容。
  * 這支 prompt 會跟一張照片一起送給模型。
  */
 

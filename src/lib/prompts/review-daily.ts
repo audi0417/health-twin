@@ -3,7 +3,7 @@ import { MEDICAL_DISCLAIMER, DATA_DISCIPLINE } from "@/lib/prompts/shared";
 /**
  * 03｜每日回顧
  *
- * 對應 docs/07。回顧型 prompt 的五原則：
+ * 對應 docs/4-4。回顧型 prompt 的五原則：
  * 一個槓桿、引用數字、不編造、教練語氣、先肯定。
  */
 

@@ -88,12 +88,12 @@ export function CaptureClient() {
       };
 
       // 沒設 AI Key：後端回 503 + needsKey。
-      // 這不是「壞掉」，是「還沒設定」——提示學員去 docs/04 設定，
+      // 這不是「壞掉」，是「還沒設定」——提示學員去 docs/3-1 設定，
       // 同時下方表單完全可用，先手動填也能儲存。
       if (data.needsKey) {
         setAi({
           status: "needsKey",
-          message: data.error ?? "尚未設定 AI 金鑰，請見 docs/04。",
+          message: data.error ?? "尚未設定 AI 金鑰，請見 docs/3-1。",
         });
         return;
       }
@@ -251,7 +251,7 @@ export function CaptureClient() {
                   在專案根目錄的 <code className="font-mono">.env.local</code> 補上
                   <code className="font-mono">GOOGLE_GENERATIVE_AI_API_KEY</code>，重開
                   <code className="font-mono">pnpm dev</code> 即可。設定步驟見
-                  <code className="font-mono">docs/04-AI飲食分析_Prompt.md</code>。
+                  <code className="font-mono">docs/3-1_AI飲食顧問.md</code>。
                 </div>
               )}
             </section>

@@ -124,7 +124,7 @@ export function ExerciseClient() {
             <br />
             在 <code className="font-mono">.env.local</code> 補上任一家 API Key，
             重開 <code className="font-mono">pnpm dev</code>。步驟見
-            <code className="font-mono"> docs/06-運動顧問_Prompt.md</code>。
+            <code className="font-mono"> docs/4-2_AI訓練菜單.md</code>。
           </div>
         </section>
       )}

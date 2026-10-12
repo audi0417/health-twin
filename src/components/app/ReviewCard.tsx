@@ -100,7 +100,7 @@ export function ReviewCard({ range }: { range: "daily" | "weekly" }) {
           <div className="mt-3 rounded-xl bg-clay/10 p-3 text-[11px] leading-relaxed text-clay">
             <strong className="font-semibold">{review.message}</strong>
             <br />
-            設定方式見 <code className="font-mono">docs/04-AI飲食分析_Prompt.md</code>。
+            設定方式見 <code className="font-mono">docs/3-1_AI飲食顧問.md</code>。
           </div>
         )}
 

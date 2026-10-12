@@ -8,7 +8,7 @@ import { z } from "zod";
  *  2. 每個動作都有 rest（組間休息）與 target（部位），
  *     因為初學者最常犯的錯就是「一直做、不休息、代償」
  *
- * 這份合約對應的是 docs/06 的 prompt。
+ * 這份合約對應的是 docs/4-2 的 prompt。
  */
 
 export const EXERCISE_LEVELS = ["初學者", "有基礎", "進階"] as const;

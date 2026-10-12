@@ -5,7 +5,7 @@
  * 差別是它用瀏覽器 document.cookie 的 getter/setter。
  * anon key 是「公開」的沒錯，但「公開 ≠ 不安全」——
  * 真正的安全界線在資料庫的 RLS（Row Level Security），
- * 這是第 3 堂課的主題。
+ * 這是 2-4 的主題。
  */
 import { createBrowserClient } from "@supabase/ssr";
 import { getSupabasePublicKey, getSupabaseUrl } from "./env";
