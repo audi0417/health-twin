@@ -47,7 +47,9 @@ export async function POST(request: Request) {
   const state = await loadState();
   const { profile } = state;
   const last3 = lastNDays(3).map((d) => dayTotals(state, d));
-  const sleepAvg = last3.reduce((a, d) => a + d.sleep, 0) / 3;
+  // 沒記的那天 sleep 是 0，不能算進平均，否則新帳號永遠被當成「睡眠不足」
+  const slept = last3.map((d) => d.sleep).filter((h) => h > 0);
+  const sleepAvg = slept.length ? slept.reduce((a, h) => a + h, 0) / slept.length : null;
   const stepsToday = dayTotals(state, dateKey()).steps;
 
   const contextLines = [
@@ -55,7 +57,9 @@ export async function POST(request: Request) {
     "",
     "【今日與近期狀態】",
     `今天步數 ${stepsToday} 步`,
-    `近 3 天平均睡眠 ${sleepAvg.toFixed(1)} 小時${sleepAvg < 6 ? "（睡眠不足，請安排低強度或休息）" : ""}`,
+    sleepAvg === null
+      ? "近 3 天沒有睡眠紀錄"
+      : `近 3 天平均睡眠 ${sleepAvg.toFixed(1)} 小時${sleepAvg < 6 ? "（睡眠不足，請安排低強度或休息）" : ""}`,
     `這次訓練可用時間：${minutes} 分鐘`,
   ];
   if (body.focus) {

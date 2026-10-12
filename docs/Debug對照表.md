@@ -2,6 +2,10 @@
 
 > 使用方式：**先找到你的症狀，照著「優先檢查」的順序做**，
 > 大部分問題在前兩步就能解決。找不到症狀再往下看「通用除錯路線」。
+>
+> 表裡的檔名與函式名（`actions.ts`、`uploadMealPhoto`、`meal-photos`…）是**老師示範版**的。
+> 你的 App 是 AI 幫你寫的，名字可能不一樣：把症狀和「優先檢查」那段貼給 AI，
+> 請它「對照我的程式，告訴我該檢查哪個檔案」就好。
 
 ---
 
@@ -79,7 +83,7 @@ alter table public.meals enable row level security;
 ```
 
 **B. 回出別人的資料**：
-你的 policy 寫錯了。對照 [03 Supabase](./03-Supabase_Prompt.md) Step 2 的
+你的 policy 寫錯了。對照 `supabase/migrations/001_init.sql` 的
 policy，特別注意 `using (auth.uid() = user_id)` 有沒有寫。
 
 **確認前端有登入**：
@@ -94,7 +98,7 @@ DevTools → Application → Cookies，有 `sb-*-auth-token` 代表 session 在�
 
 1. Supabase Dashboard → Storage
 2. 確認有 `meal-photos` bucket（**它由 `001_init.sql` 建立**；
-   沒有的話代表那段 SQL 沒跑完，重跑 Step 2）
+   沒有的話代表那段 SQL 沒跑完，回 [03](./03-Supabase_Prompt.md) 重貼一次）
 3. bucket 的 Policies（要三條都在）：
    - `own photos (upload)` INSERT：`bucket_id = 'meal-photos' and (storage.foldername(name))[1] = auth.uid()::text`
    - `own photos (list)` SELECT：同上

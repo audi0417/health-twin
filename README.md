@@ -175,7 +175,7 @@ zustand（Server Components + Actions 就夠）。
 1. **金鑰永遠不在瀏覽器**：所有 AI 呼叫都在 `src/app/api/`，
    供應商 Key 只在 server 讀。前端永遠只 `fetch("/api/...")`。
 2. **anon key 公開沒關係，因為門後還有鎖**：
-   那把鎖是 RLS。`docs/03` Step 4 有親手驗證的實驗。
+   那把鎖是 RLS。`docs/03` 的「做完檢查」有用第二個帳號親手驗證的實驗。
 3. **commit 前自己掃一次**：`pnpm check-secrets` 會抓：
    程式碼裡的真鑰匙、錯誤的 `NEXT_PUBLIC_` 前綴、
    被 git 追蹤的 `.env.local`。
