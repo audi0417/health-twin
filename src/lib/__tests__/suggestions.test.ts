@@ -1,8 +1,8 @@
 /* @vitest-environment node */
 import { describe, expect, it } from "vitest";
-import { buildSuggestions, dayTotals } from "@/lib/suggestions";
+import { avgOf, buildSuggestions, dayTotals } from "@/lib/suggestions";
 import { seedState } from "@/lib/mock-data";
-import { dateKey } from "@/lib/date";
+import { dateKey, daysAgoKey } from "@/lib/date";
 import type { AppState } from "@/lib/types";
 
 describe("dayTotals", () => {
@@ -81,5 +81,36 @@ describe("buildSuggestions", () => {
 
     const s2: AppState = { ...s, profile: { ...s.profile, proteinTarget: 1, waterTarget: 1 } };
     expect(buildSuggestions(s2).some((t) => t.includes("達標"))).toBe(true);
+  });
+});
+
+describe("沒記的天不當成 0", () => {
+  it("avgOf 一天都沒有時回 null，而不是 0 或 NaN", () => {
+    expect(avgOf([])).toBeNull();
+    expect(avgOf([60, 80])).toBe(70);
+  });
+
+  it("新帳號只記了一天，平均就是那一天，不會被除以 7 拉低", () => {
+    const base = seedState();
+    const s: AppState = {
+      ...base,
+      profile: { ...base.profile, goal: "增肌", proteinTarget: 60, habits: [] },
+      meals: [{ id: "x", date: daysAgoKey(1), time: "12:00", type: "午餐", name: "雞腿便當", calories: 800, protein: 40 }],
+      logs: [],
+    };
+    // 40g < 60g，會提醒；但數字必須是 40，而不是 40/7 ≈ 6
+    const tip = buildSuggestions(s).find((t) => t.includes("平均蛋白質"));
+    expect(tip).toContain("40g");
+    expect(tip).toContain("有記錄的 1 天");
+  });
+
+  it("這週完全沒記步數時，不說「僅 0 天步數達標」", () => {
+    const base = seedState();
+    const s: AppState = {
+      ...base,
+      profile: { ...base.profile, habits: [], proteinTarget: 1, waterTarget: 1 },
+      logs: [],
+    };
+    expect(buildSuggestions(s).some((t) => t.includes("步數達標"))).toBe(false);
   });
 });

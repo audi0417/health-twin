@@ -25,6 +25,13 @@ export const dayTotals = (s: AppState, date: string) => {
   };
 };
 
+/**
+ * 平均只算「有記的天」：沒記的那天加總是 0，算進去會把平均拉成假數字
+ * （新帳號只記一天，除以 7 就會變成「平均蛋白質 4g」）。一天都沒記回 null。
+ */
+export const avgOf = (values: number[]): number | null =>
+  values.length ? values.reduce((a, v) => a + v, 0) / values.length : null;
+
 export const weekTotals = (s: AppState) =>
   lastNDays(7).map((d) => ({ date: d, ...dayTotals(s, d) }));
 
@@ -36,8 +43,10 @@ export const buildSuggestions = (s: AppState): string[] => {
   const { profile } = s;
   const today = dayTotals(s, dateKey());
   const week = lastNDays(7).map((d) => dayTotals(s, d));
-  const avgCal = Math.round(week.reduce((a, d) => a + d.calories, 0) / 7);
-  const avgProtein = Math.round(week.reduce((a, d) => a + d.protein, 0) / 7);
+  const mealDays = week.filter((d) => d.meals.length > 0);
+  const avgCal = avgOf(mealDays.map((d) => d.calories));
+  const avgProtein = avgOf(mealDays.map((d) => d.protein));
+  const stepLoggedDays = week.filter((d) => d.steps > 0).length;
   const stepDays = week.filter((d) => d.steps >= profile.stepTarget).length;
   const out: string[] = [];
 
@@ -51,13 +60,16 @@ export const buildSuggestions = (s: AppState): string[] => {
   if (waterGap > 300)
     out.push(`今天飲水還差 ${waterGap}ml，建議每小時補充 200ml，晚上 9 點前完成。`);
 
-  // 3. 一週平均 vs 目標（依目標不同給不同建議）
-  if (profile.goal === "減脂" && avgCal > profile.calorieTarget)
+  // 3. 一週平均 vs 目標（依目標不同給不同建議）；一天都沒記就不評論
+  const span = `近 7 天有記錄的 ${mealDays.length} 天`;
+  if (profile.goal === "減脂" && avgCal !== null && avgCal > profile.calorieTarget)
     out.push(
-      `近 7 天平均攝取 ${avgCal} 大卡，略高於目標 ${profile.calorieTarget}，可從主食減量 1/4 開始。`,
+      `${span}平均攝取 ${Math.round(avgCal)} 大卡，略高於目標 ${profile.calorieTarget}，可從主食減量 1/4 開始。`,
     );
-  else if (profile.goal === "增肌" && avgProtein < profile.proteinTarget)
-    out.push(`近 7 天平均蛋白質 ${avgProtein}g，增肌建議每餐至少 30g，早餐先加一顆蛋。`);
+  else if (profile.goal === "增肌" && avgProtein !== null && avgProtein < profile.proteinTarget)
+    out.push(
+      `${span}平均蛋白質 ${Math.round(avgProtein)}g，增肌建議每餐至少 30g，早餐先加一顆蛋。`,
+    );
 
   // 4. 習慣：外食、跳餐、晚睡宵夜
   if (profile.habits.includes("常吃外食"))
@@ -67,8 +79,10 @@ export const buildSuggestions = (s: AppState): string[] => {
   if (profile.habits.includes("晚睡") || profile.habits.includes("宵夜習慣"))
     out.push("晚睡與宵夜會提高隔日食慾，建議 22:30 後只喝溫水或無糖茶。");
 
-  // 5. 步數達標天數（成肯定或補強）
-  if (stepDays >= 4)
+  // 5. 步數達標天數（成肯定或補強）；這週完全沒記步數就不評論
+  if (stepLoggedDays === 0) {
+    // 沒資料不算「沒達標」
+  } else if (stepDays >= 4)
     out.push(`本週已有 ${stepDays} 天步行達標，可加入 10 分鐘晚餐後散步鞏固習慣。`);
   else out.push(`本週僅 ${stepDays} 天步數達標，午休後走 15 分鐘就能補上約 1,500 步。`);
 

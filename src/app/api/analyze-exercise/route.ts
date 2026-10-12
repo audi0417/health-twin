@@ -5,7 +5,7 @@ import { ExercisePlanSchema } from "@/lib/schemas/exercise";
 import { EXERCISE_SYSTEM } from "@/lib/prompts/exercise";
 import { loadState } from "@/lib/actions";
 import { dateKey, lastNDays } from "@/lib/date";
-import { dayTotals } from "@/lib/suggestions";
+import { avgOf, dayTotals } from "@/lib/suggestions";
 import { buildProfileContext } from "@/lib/prompts/shared";
 import type { ExercisePlan } from "@/lib/schemas/exercise";
 
@@ -48,8 +48,7 @@ export async function POST(request: Request) {
   const { profile } = state;
   const last3 = lastNDays(3).map((d) => dayTotals(state, d));
   // 沒記的那天 sleep 是 0，不能算進平均，否則新帳號永遠被當成「睡眠不足」
-  const slept = last3.map((d) => d.sleep).filter((h) => h > 0);
-  const sleepAvg = slept.length ? slept.reduce((a, h) => a + h, 0) / slept.length : null;
+  const sleepAvg = avgOf(last3.map((d) => d.sleep).filter((h) => h > 0));
   const stepsToday = dayTotals(state, dateKey()).steps;
 
   const contextLines = [

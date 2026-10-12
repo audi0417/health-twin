@@ -6,7 +6,7 @@ import { REVIEW_DAILY_SYSTEM } from "@/lib/prompts/review-daily";
 import { REVIEW_WEEKLY_SYSTEM } from "@/lib/prompts/review-weekly";
 import { loadState } from "@/lib/actions";
 import { dateKey, lastNDays, shortDate } from "@/lib/date";
-import { dayTotals } from "@/lib/suggestions";
+import { avgOf, dayTotals } from "@/lib/suggestions";
 import { buildProfileContext } from "@/lib/prompts/shared";
 import type { AppState } from "@/lib/types";
 
@@ -27,7 +27,9 @@ export const maxDuration = 60;
 
 /** 把某一天的紀錄壓成給模型看的一行 */
 function dayLine(d: { date: string; calories: number; protein: number; water: number; steps: number; sleep: number }) {
-  return `${shortDate(d.date)}：熱量 ${d.calories} 大卡 / 蛋白質 ${d.protein} g / 飲水 ${d.water} ml / 步數 ${d.steps} / 睡眠 ${d.sleep} 小時`;
+  // 0 代表沒記，寫成「未記」，免得模型把沒記讀成「沒喝水、沒睡覺」
+  const or = (v: number, text: string) => (v > 0 ? text : "未記");
+  return `${shortDate(d.date)}：熱量 ${d.calories} 大卡 / 蛋白質 ${d.protein} g / 飲水 ${or(d.water, `${d.water} ml`)} / 步數 ${or(d.steps, `${d.steps}`)} / 睡眠 ${or(d.sleep, `${d.sleep} 小時`)}`;
 }
 
 /** 組【資料】段落。數字以外的欄位（email、id）一律不送給模型 */
@@ -51,16 +53,23 @@ function buildDataContext(state: AppState, range: "daily" | "weekly") {
 
   if (range === "weekly") {
     // 本週 vs 上週的比較數字——這是 weekly 回顧的核心
+    // 平均只算有記的天；一天都沒記就明說，不給模型假的 0
     const prevWeek = lastNDays(14).slice(0, 7).map((d) => dayTotals(state, d));
-    const avg = (arr: number[]) => Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+    const mealDays = prevWeek.filter((d) => d.meals.length > 0);
+    const fmt = (v: number | null, unit: string, digits = 0) =>
+      v === null ? "未記" : `${v.toFixed(digits)} ${unit}`;
     lines.push(
       "",
       "【上週紀錄（前 7 天）】",
-      `平均熱量 ${avg(prevWeek.map((d) => d.calories))} 大卡 / 平均蛋白質 ${avg(
-        prevWeek.map((d) => d.protein),
-      )} g / 步數達標天數 ${prevWeek.filter((d) => d.steps >= state.profile.stepTarget).length} 天 / 平均睡眠 ${(
-        prevWeek.reduce((a, d) => a + d.sleep, 0) / 7
-      ).toFixed(1)} 小時`,
+      `上週有餐點紀錄的天數：${mealDays.length} / 7`,
+      `平均熱量 ${fmt(avgOf(mealDays.map((d) => d.calories)), "大卡")} / 平均蛋白質 ${fmt(
+        avgOf(mealDays.map((d) => d.protein)),
+        "g",
+      )} / 步數達標天數 ${prevWeek.filter((d) => d.steps >= state.profile.stepTarget).length} 天 / 平均睡眠 ${fmt(
+        avgOf(prevWeek.map((d) => d.sleep).filter((h) => h > 0)),
+        "小時",
+        1,
+      )}`,
     );
   }
 
