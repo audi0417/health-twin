@@ -1,357 +1,324 @@
 # Debug 對照表：卡住時先看這裡
 
-> 使用方式：**先找到你的症狀，照著「優先檢查」的順序做**，
-> 大部分問題在前兩步就能解決。找不到症狀再往下看「通用除錯路線」。
+> **怎麼用**：先在下面的「症狀索引」找到你遇到的狀況，點進去照著做。
+> 每一項都分成三步：**先自己看一眼**（點哪裡、看什麼）→ **跟 AI 說**（直接複製）→ **還是不行**。
 >
-> 表裡的檔名與函式名（`actions.ts`、`uploadMealPhoto`、`meal-photos`…）是**老師示範版**的。
-> 你的 App 是 AI 幫你寫的，名字可能不一樣：把症狀和「優先檢查」那段貼給 AI，
-> 請它「對照我的程式，告訴我該檢查哪個檔案」就好。
+> 你的 App 是 AI 幫你寫的，程式長怎樣你不用記。你只要把「看到什麼」說清楚，
+> AI 會自己去找是哪個檔案出問題。
 
 ---
 
 ## 症狀索引
 
-| # | 症狀 | 最可能的原因 | 詳情 |
-|---|---|---|---|
-| 1 | 登入不了 / 一直轉圈 | 帳號沒建好或環境變數 | [→](#1-登入不了--一直轉圈) |
-| 2 | 資料讀不到（空白頁） | RLS policy | [→](#2-資料讀不到空白頁) |
-| 3 | 照片上傳失敗 / 不顯示 | Storage bucket policy | [→](#3-照片上傳失敗--不顯示) |
-| 4 | AI 沒回覆 / 500 | Google API Key | [→](#4-ai-沒回覆--500) |
-| 5 | 本機可以、線上不行 | Vercel 環境變數 | [→](#5-本機可以線上不行) |
-| 6 | 部署失敗 | Build / type error | [→](#6-部署失敗) |
-| 7 | 畫面全白 | 前端 JS error | [→](#7-畫面全白) |
-| 8 | 圖片不顯示（已上傳） | Storage RLS / URL | [→](#8-圖片不顯示已上傳) |
-| 9 | 重新整理資料就不見 | 寫入失敗或沒 revalidate | [→](#9-重新整理資料就不見) |
-| 10 | 中文變方塊 / 字體怪 | 字體 fallback | [→](#10-中文變方塊--字體怪) |
-
----
-
-## 1. 登入不了 / 一直轉圈
-
-這個 App 用帳號密碼登入（`signInWithPassword`），不經過重新導向。
-所以先查帳號與環境變數，redirect 白名單放最後。
-
-**優先檢查**：帳號有沒有建好、有沒有 Confirm
-
-- Supabase Dashboard → Authentication → Users，看帳號在不在、
-  有沒有 `Confirmed at`（沒 confirm 就登不進去；
-  後台手動建的記得勾 Auto Confirm User）
-- 登入頁的錯誤訊息：`Invalid login credentials` 是帳密錯，
-  `Email not confirmed` 是沒 Confirm
-
-**再檢查環境變數**：
-```bash
-# 兩個變數名都要完整出現，而且 = 後面有值
-grep -E "^NEXT_PUBLIC_SUPABASE_(URL|ANON_KEY)=" .env.local | cut -d= -f1
-```
-線上環境則到 Vercel → Settings → Environment Variables 看這兩個有沒有設。
-
-**還是不行**：
-- DevTools → Application → Cookies，看有沒有 `sb-*-auth-token`
-- DevTools → Network，找到 auth 的請求，看 response 的錯誤訊息
-- 重設密碼信或確認信的連結開錯網址：Supabase Dashboard →
-  Authentication → URL Configuration，Site URL 改成你現在用的網址
-  （本機 `http://localhost:3000`，部署後 `https://你的專案.vercel.app`）
-
----
-
-## 2. 資料讀不到（空白頁）
-
-**優先檢查**：RLS policy
-
-**最快的測試**：Supabase SQL Editor 跑
-
-```sql
--- SQL Editor 預設的 postgres 角色會繞過 RLS，
--- 先把角色選單切到 authenticated，並選你自己的帳號，再跑：
-select * from public.meals;
-
--- 預期：只看得到你自己的資料
--- 若回 0 列但你確定有存：見下面 A
--- 若回全部人的資料：RLS 沒開，這是安全漏洞，見 B
-```
-
-**A. 回 0 列但你有存資料**：
-```sql
--- 檢查 RLS 有沒有開
-select relname, relrowsecurity
-from pg_class
-where relname in ('profiles','meals','daily_logs');
-
--- 預期 relrowsecurity = true。若 false：
-alter table public.meals enable row level security;
-```
-
-**B. 回出別人的資料**：
-你的 policy 寫錯了。對照 `supabase/migrations/001_init.sql` 的
-policy，特別注意 `using (auth.uid() = user_id)` 有沒有寫。
-
-**確認前端有登入**：
-DevTools → Application → Cookies，有 `sb-*-auth-token` 代表 session 在。
-沒有的話，是登入問題，回到 #1。
-
----
-
-## 3. 照片上傳失敗 / 不顯示
-
-**優先檢查**：Storage bucket 是否存在、policy 是否允許
-
-1. Supabase Dashboard → Storage
-2. 確認有 `meal-photos` bucket（**它由 `001_init.sql` 建立**；
-   沒有的話代表那段 SQL 沒跑完，回 [03](./03-Supabase_Prompt.md) 重貼一次）
-3. bucket 的 Policies（要三條都在）：
-   - `own photos (upload)` INSERT：`bucket_id = 'meal-photos' and (storage.foldername(name))[1] = auth.uid()::text`
-   - `own photos (list)` SELECT：同上
-   - `own photos (delete)` DELETE：同上
-4. 檢查上傳的路徑是不是 `{user_id}/meals/2026-09-20-xxx.jpg`
-   （**user_id 在最前面**，policy 才比對得到）
-
-**檢查指令**：
-```bash
-# 直接開資料庫裡存的那個 photo 值，看回 200 還是 400
-# select photo from meals order by created_at desc limit 1;
-# https://你的專案.supabase.co/storage/v1/object/public/meal-photos/{user_id}/meals/xxx.jpg
-```
-
-**上傳失敗的症狀**：照片沒了，但**餐點紀錄還在**。
-這是刻意的：`uploadMealPhoto` 失敗時回 null，不讓照片害整筆紀錄存不進去。
-所以照片不見時先查：紀錄在不在？在的話就是 Storage 的問題，不是寫入的問題。
-
-**常見坑**：
-- bucket 名字打錯（`meals` ≠ `meal-photos`）
-- 路徑第一層不是 user_id → policy 擋住，上傳回 403
-- 圖片太大 → 確認有跑 `downscaleToDataUrl`（最長邊 900px）
-- 檔名有中文或空格 → 這裡產的檔名是 `{date}-{timestamp}.jpg`，不會有中文
-
----
-
-## 4. AI 沒回覆 / 500
-
-**優先檢查**：Google API Key
-
-```bash
-# 只印變數名、不印值。= 後面是空的不算有設
-grep -E "^GOOGLE_GENERATIVE_AI_API_KEY=.+" .env.local | cut -d= -f1
-```
-注意 `.env.local` 只有 Next.js 會讀，終端機的 shell 讀不到，
-所以別用 `echo $GOOGLE_GENERATIVE_AI_API_KEY` 檢查，那永遠是空的。
-
-**常見狀況**：
-
-| 訊息 | 原因 | 解法 |
+| # | 你看到的狀況 | 最常見的原因 |
 |---|---|---|
-| `401 Unauthorized` | Key 錯或沒額度 | 後台看 usage 與 key 字首 |
-| `403` 地區不支援 | Google 地區限制 | 換網路環境，或請 AI 幫你改用其他家 |
-| `429 Too Many Requests` | 超過速率限制 | 等一下；或快取常見結果 |
-| `RESOURCE_EXHAUSTED` | 免費額度用完 | 等額度重置，或到 AI Studio 開啟付費 |
-| `503 尚未設定 AI 金鑰` | 我們程式裡的善意錯誤 | 設 Key，或繼續用規則版建議 |
-
-**看後端錯誤**：
-```bash
-pnpm dev
-# 觸發一次 AI 請求，看終端機輸出（錯誤訊息在這裡，不在瀏覽器）
-```
-
-> **注意**：錯誤訊息**不准**包含 API Key。如果你的程式把整個 error
-> 吐到前端，立刻去 `route.ts` 改成只回 `{ error: "..." }`。
+| 1 | [登入不了／一直轉圈](#1-登入不了一直轉圈) | 帳號沒建好、沒勾 Auto Confirm |
+| 2 | [登入了，但畫面是空的](#2-登入了但畫面是空的) | 資料庫的權限設定 |
+| 3 | [照片存不起來](#3-照片存不起來) | 放照片的地方沒建好 |
+| 4 | [AI 沒反應／說還沒設定](#4-ai-沒反應說還沒設定) | Google 金鑰 |
+| 5 | [電腦上可以，網路上的版本不行](#5-電腦上可以網路上的版本不行) | Vercel 上少設了東西 |
+| 6 | [Vercel 部署失敗](#6-vercel-部署失敗) | 程式打包時出錯 |
+| 7 | [畫面整個白掉](#7-畫面整個白掉) | 程式在瀏覽器裡出錯 |
+| 8 | [照片存了，但顯示不出來](#8-照片存了但顯示不出來) | 照片網址或權限 |
+| 9 | [存了，重新整理就不見](#9-存了重新整理就不見) | 其實沒存成功 |
+| 10 | [中文變方塊／字體怪怪的](#10-中文變方塊字體怪怪的) | 字體沒載入 |
+| 11 | [別的帳號看得到我的資料](#11-別的帳號看得到我的資料) | 資料庫的權限沒設好（**要馬上修**） |
 
 ---
 
-## 5. 本機可以、線上不行
+## 1. 登入不了／一直轉圈
 
-**優先檢查**：Vercel 環境變數
+**先自己看一眼**
 
-`.env.local` **不會**自動上傳。Vercel → Settings →
-Environment Variables，要再設一次。
+1. 到 Supabase 左邊選單 **Authentication** → **Users**，你的帳號在不在？
+2. 那一列的 **Confirmed at** 有沒有時間？空的就是沒確認，登不進去。
+   （在後台建帳號時要勾 **Auto Confirm User**，忘了勾就刪掉重建）
+3. 登入頁跳出來的錯誤是哪一句？
+   - `Invalid login credentials`：帳號或密碼打錯
+   - `Email not confirmed`：上面第 2 點
 
-**檢查方式**：
-- Supabase：確認 Vercel → 專案 → **Integrations** 有接上 Supabase 整合，
-  整合會自動帶入 `NEXT_PUBLIC_SUPABASE_URL` 等變數，**不用自己設**
-- Google：Vercel Dashboard → Settings → Environment Variables 要手動加
-  `GOOGLE_GENERATIVE_AI_API_KEY`，名字要跟 `.env.example` 一字不差
-- 改完環境變數要到 Deployments 按 Redeploy，舊的部署不會自動拿到新值
-- 部署後到 Runtime Logs 看有沒有 `undefined` 相關錯誤
+**跟 AI 說**
 
-**其他差異**：
+```
+我的 App 登入不了。
+我在 Supabase 的 Users 看得到我的帳號，Confirmed at 有時間。
+登入頁顯示：【把錯誤訊息貼上來，或寫「一直轉圈沒有訊息」】
+請幫我檢查 Supabase 的連線設定有沒有填對。先告訴我原因，不要直接改程式。
+```
 
-| 本機 | 線上 | 影響 |
+**還是不行**：在網路上的版本才登不進去，看 [#5](#5-電腦上可以網路上的版本不行)。
+
+---
+
+## 2. 登入了，但畫面是空的
+
+**先自己看一眼**
+
+1. 到 Supabase 左邊選單 **Table Editor**，點開存餐點的那張表，裡面有沒有資料？
+   - **沒有**：資料根本沒存進去，看 [#9](#9-存了重新整理就不見)
+   - **有**：資料在，但 App 讀不到，通常是權限設定擋住了，往下做
+2. 確認你登入的是**存資料時用的那個帳號**，不是測試帳號。
+
+**跟 AI 說**
+
+```
+我登入之後畫面是空的，但 Supabase 的 Table Editor 裡看得到我的資料。
+請幫我檢查資料庫的權限設定（RLS），是不是把我自己的資料也擋住了。
+請給我可以在 Supabase SQL Editor 貼上檢查的內容，並告訴我每一步在看什麼。
+```
+
+---
+
+## 3. 照片存不起來
+
+**先自己看一眼**
+
+1. 這筆餐點本身有沒有存起來？（名字、大卡都在，只有照片不見）
+   - 有：問題只在照片，往下做
+   - 沒有：看 [#9](#9-存了重新整理就不見)
+2. 到 Supabase 左邊選單 **Storage**，有沒有一個放照片的 bucket？
+   沒有的話，代表 03 那段 SQL 沒跑完，回 [03](./03-Supabase_Prompt.md) 重貼一次。
+3. 照片是不是很大（手機原圖好幾 MB）？
+
+**跟 AI 說**
+
+```
+我記一餐的時候有附照片，餐點存起來了，但照片沒有。
+Supabase 的 Storage 裡【有／沒有】放照片的 bucket。
+請幫我檢查：照片上傳的權限、存放的路徑對不對，照片太大有沒有先縮小。
+```
+
+---
+
+## 4. AI 沒反應／說還沒設定
+
+**先自己看一眼**
+
+1. 你有沒有把 Google 金鑰放到 AI 告訴你的那個檔案？（通常叫 `.env.local`）
+2. 金鑰是不是 `AIza` 開頭、整串都有貼到，前後沒有多空白？
+3. 放好金鑰之後，有沒有**把 App 關掉再重新打開**？金鑰只有在 App 啟動時才會讀。
+
+**跟 AI 說**
+
+```
+我按「AI 幫我填」，畫面顯示：【貼上畫面上的訊息】
+我已經把 Google 金鑰放在 .env.local，也重新啟動過了。
+請幫我看終端機（跑 App 的那個視窗）有沒有錯誤訊息，告訴我是什麼意思。
+不要把我的金鑰印出來。
+```
+
+**常見的錯誤訊息**
+
+| 訊息裡有 | 意思 | 怎麼辦 |
 |---|---|---|
-| `http://localhost:3000` | `https://...vercel.app` | Supabase redirect 白名單 |
-| 有 `.env.local` | 只有 Vercel 上的 | Key 沒設 |
-| Node 版本隨你 | Vercel 固定 | 少數語法可能不同 |
-| 沒有 CDN | 有 | 快取行為不同 |
+| `401` 或 `API key not valid` | 金鑰錯了 | 回 Google AI Studio 重新複製一次 |
+| `403` 或地區不支援 | 你的網路所在地區不能用 | 換一個網路（例如手機熱點）再試 |
+| `429` 或 `Too Many Requests` | 一下子用太多次 | 等一分鐘再試 |
+| `RESOURCE_EXHAUSTED` | 今天的免費額度用完了 | 明天再試，或到 AI Studio 開啟付費 |
+| 「還沒設定 AI」 | App 讀不到金鑰 | 回上面第 1～3 點 |
+
+> **金鑰千萬不要貼給別人，也不要貼進群組問問題。** 問 AI 或問老師時，只要說「我有放金鑰」就好。
 
 ---
 
-## 6. 部署失敗
+## 5. 電腦上可以，網路上的版本不行
 
-**優先檢查**：Build error（不是 runtime error）
+**為什麼會這樣**：你電腦裡放金鑰的檔案（`.env.local`）**不會**被上傳到 GitHub，
+這是故意的，金鑰才不會外流。所以 Vercel 上要另外設一次。
 
-```bash
-# 在本機模擬 Vercel 的 build
-pnpm build
+**先自己看一眼**
 
-# 常見錯誤：
-# - Type error: ... → 先 pnpm typecheck 修完
-# - Module not found → import 路徑錯，或用了沒裝的套件
-# - 'X' is not defined → 用了瀏覽器-only 的 API 在 server 端
+1. **Supabase**：Vercel 專案 → **Integrations**，有沒有接上 Supabase，選的是不是你第 3 堂建的那個專案？
+2. **Google 金鑰**：Vercel 專案 → **Settings** → **Environment Variables**，
+   有沒有一個名字跟你 `.env.local` 裡**一字不差**的 Google 金鑰？
+3. 改完設定後，有沒有到 **Deployments** 按 **Redeploy**？舊的版本不會自己拿到新設定。
+4. 登入後被跳到奇怪的網址：Supabase → **Authentication** → **URL Configuration**，
+   **Site URL** 改成你的 `https://….vercel.app` 網址。
+
+**跟 AI 說**
+
 ```
-
-**檢查指令**：
-```bash
-pnpm typecheck   # 必過
-pnpm test        # 必過
-pnpm build       # 必過
-```
-
-> 本機 build 過了，Vercel 才有可能是「環境差異」（見 #5）。
-
-**push 了，Vercel 卻完全沒有新部署**（連失敗紀錄都沒有）：
-問題不在程式，而是 Vercel 沒收到通知。依序檢查：
-1. Vercel 上有沒有 Import 過這個 repo
-2. GitHub → Settings → Applications → Vercel → Configure，
-   Repository access 有沒有包含這個 repo（私有 repo 最常卡這裡）
-3. Vercel 專案 Settings → Git 的 Production Branch 是不是你 push 的分支
-
-詳見 [08 部署](./08-部署_Prompt.md)。
-
----
-
-## 7. 畫面全白
-
-**優先檢查**：DevTools Console 的 JS error
-
-**常見原因**：
-
-| 錯誤 | 原因 | 解法 |
-|---|---|---|
-| `Cannot read property of undefined` | 讀到 null 資料 | 加 `?.` 與 `?? 預設值` |
-| `localStorage is not defined` | server 端用到瀏覽器 API | 加 `typeof window !== "undefined"` |
-| `usePathname` 在 server 元件用 | 元件缺 `"use client"` | 加上 `"use client"` |
-| `Hydration mismatch` | server 與 client 畫的不一樣 | 通常是日期或 `Date.now()`，改用固定值 |
-
-**檢查指令**：
-```bash
-# 看是 server 還是 client 的錯
-pnpm dev
-# 終端機有錯 = server 端
-# 瀏覽器 Console 有錯 = client 端
+我的 App 在電腦上正常，但放到 Vercel 之後【哪個功能】不能用，畫面顯示：【貼上來】
+我檢查過：Vercel 有接 Supabase 整合，Environment Variables 有設 Google 金鑰，也 Redeploy 過了。
+請告訴我還要去 Vercel 的哪裡看錯誤紀錄，看到之後要怎麼判斷。
 ```
 
 ---
 
-## 8. 圖片不顯示（已上傳）
+## 6. Vercel 部署失敗
 
-**優先檢查**：Storage 的 RLS 與 URL
+**先自己看一眼**
 
-1. 直接開那個 URL，看回什麼
-2. 若回 `400` 或 `Not Found`：路徑錯
-3. 若回 `403`：bucket 不是 public，或路徑第一層不是你的 user_id
-4. 若回圖片但 `<img>` 不顯示：`next.config.ts` 的 `images.remotePatterns` 沒加
+1. Vercel 專案 → **Deployments** → 點那個紅色的部署 → 看 **Build Logs** 最後幾行紅字。
+2. **push 了，Vercel 卻完全沒動靜**（連失敗紀錄都沒有）：
+   - Vercel 上有沒有 Import 過這個 GitHub 專案？
+   - GitHub → Settings → Applications → Vercel → Configure，有沒有允許這個專案？（私人專案最常卡這裡）
 
-**檢查指令**：
-```bash
-# 確認 next.config.ts 有允許 supabase 網域
-grep -A4 remotePatterns next.config.ts
+**跟 AI 說**
+
+```
+Vercel 部署失敗，Build Logs 最後的錯誤是：
+【把紅字整段貼上來】
+請先在我電腦上用一樣的方式打包一次，確認能不能重現，再告訴我怎麼修。
+```
+
+> 在電腦上打包成功了，Vercel 還是失敗，才是「環境不一樣」的問題，回 [#5](#5-電腦上可以網路上的版本不行)。
+
+---
+
+## 7. 畫面整個白掉
+
+**先自己看一眼**
+
+1. 在瀏覽器按 `F12`（Mac 按 `Cmd + Option + I`），打開開發者工具，切到 **Console**。
+2. 有沒有紅色的字？把**第一行紅字**記下來。
+3. 跑 App 的那個終端機視窗，有沒有紅字？
+
+**跟 AI 說**
+
+```
+我打開【哪一頁】畫面整個白掉。
+瀏覽器 Console 的第一行紅字是：【貼上來】
+終端機【有／沒有】錯誤：【有的話貼上來】
+請告訴我是哪裡出錯、為什麼，再幫我修好，不要動到其他頁面。
+```
+
+> 最常見的是「新帳號什麼都還沒填，畫面讀到空的資料就壞掉」。
+> 可以補一句：`新帳號什麼都沒填的時候，每一頁都不能壞掉`。
+
+---
+
+## 8. 照片存了，但顯示不出來
+
+**先自己看一眼**
+
+1. 到 Supabase **Storage** → 放照片的 bucket，點進去看得到那張照片嗎？
+2. 點那張照片，複製它的網址，貼到瀏覽器新分頁打開，看得到嗎？
+
+**跟 AI 說**
+
+```
+照片有存到 Supabase Storage，我在後台看得到，
+但 App 的紀錄頁顯示不出來（顯示破圖／空白）。
+我直接打開照片網址的結果是：【看得到／顯示錯誤：貼上來】
+請幫我檢查照片網址和權限設定。
 ```
 
 ---
 
-## 9. 重新整理資料就不見
+## 9. 存了，重新整理就不見
 
-**優先檢查**：寫入有沒有真的成功
+**先自己看一眼**
 
-- 看 `pnpm dev` 的終端機（或 Vercel Runtime Logs）：寫入失敗會丟出
-  「餐點存檔失敗：...」這類錯誤，後面接的是 Supabase 回的原因（通常是 RLS 或欄位名稱）
-- Supabase → Table Editor 看那張表：有資料但畫面沒更新，是 `revalidatePath` 沒呼叫
+1. 按儲存之後，畫面有沒有跳出錯誤訊息？
+2. 到 Supabase **Table Editor** 看那張表：
+   - **有資料**：有存進去，只是畫面沒更新
+   - **沒資料**：根本沒存進去
+3. 跑 App 的終端機視窗有沒有紅字？
 
-**檢查方式**：
-```bash
-# 確認 actions.ts 每個寫入都有 revalidatePath
-grep -n "revalidatePath" src/lib/actions.ts
+**跟 AI 說**
+
+```
+我在【哪一頁】按儲存，重新整理之後就不見了。
+Supabase 的 Table Editor 裡【有／沒有】這筆資料。
+終端機的錯誤是：【有的話貼上來】
+請幫我找出是沒存進去，還是存了但畫面沒更新。
 ```
 
 ---
 
-## 10. 中文變方塊 / 字體怪
+## 10. 中文變方塊／字體怪怪的
 
-**優先檢查**：`globals.css` 的 font 序列與 `layout.tsx`
-
-```bash
-# 確認 layout.tsx 有載四個字體
-grep "Noto_" src/app/layout.tsx
-
-# 確認 globals.css 的 --font-sans 有放中文 fallback
-grep -A2 "font-sans" src/app/globals.css
-```
-
-**常見狀況**：
+**先自己看一眼**
 
 | 狀況 | 原因 |
 |---|---|
-| 中文是系統字，英文是 Manrope | 正常（Noto 還在下載），等一下會換 |
-| 中文一直是方塊 | `--font-sans` 序列裡沒放 Noto Sans TC |
-| 數字不是襯線體 | 用到 `font-sans` 而不是 `font-display` |
-| 公司網路下載不到字體 | fonts.googleapis.com 被擋；next/font 會 fallback |
+| 一打開中文是普通字，過一下就變好看 | 正常，字體還在下載 |
+| 中文一直是方塊或很醜 | 沒有設中文字體 |
+| 在公司或學校網路才怪 | 網路擋住了 Google 字體，換網路試試 |
 
----
-
-## 通用除錯路線（不知道症狀時用）
+**跟 AI 說**
 
 ```
-1. 瀏覽器 DevTools → Console：有錯誤嗎？
-   ├─ 有 → 先讀完錯誤訊息（不要跳過）
-   └─ 沒有 → 下一層
-2. 瀏覽器 DevTools → Network：哪個請求失敗？
-   ├─ 4xx/5xx → 點開看 response，對照上表
-   └─ 全部 200 → 下一層
-3. 終端機（pnpm dev 的輸出）：server 端有錯嗎？
-   ├─ 有 → 通常是環境變數或資料庫
-   └─ 沒有 → 下一層
-4. Supabase Dashboard：
-   ├─ Authentication → Users：有沒有你的帳號？
-   ├─ Table Editor → meals：有沒有資料？
-   └─ Storage：檔案在不在？
-5. Vercel（若已部署）：
-   ├─ Settings → Environment Variables：齊全嗎？
-   ├─ Deployments → Build Logs：有紅字嗎？
-   └─ Runtime Logs：線上跑的時候錯在哪？
+我的 App 中文字【變方塊／不是我要的字體】。
+請幫我檢查字體設定，中文要用好看的中文字體，英文和數字維持現在的樣子。
 ```
 
 ---
 
-## 把問題問給 AI 的正確方式
+## 11. 別的帳號看得到我的資料
 
-卡住時，把**這三樣**一起貼給 AI，不要只說「不能用」：
+**這是安全問題，請馬上處理，不要先做別的功能。**
 
-1. **你做什麼操作**（例：在拍照頁按 AI 幫我填）
-2. **你期待什麼**（例：3 秒後表單自動填好）
-3. **實際發生什麼**（例：轉圈 10 秒後顯示「尚未設定 AI 金鑰」）
-4. **外加**：Console 或終端機的**錯誤原文**
+**先自己看一眼**：用測試帳號登入，看到的是不是第一個帳號記的東西？
+
+**跟 AI 說**
 
 ```
-貼給 AI 的範例：
+我用另一個帳號登入，竟然看得到第一個帳號的資料，這是安全漏洞。
+請幫我檢查每一張資料表和照片的權限設定（RLS），
+改成每個人只看得到、只改得到自己的資料。
+改好之後告訴我怎麼用兩個帳號確認已經修好。
+```
 
+---
+
+## 都不是？照這個順序找
+
+```
+1. 畫面上有沒有錯誤訊息？           有 → 整句複製下來
+2. 瀏覽器 F12 → Console 有沒有紅字？ 有 → 第一行複製下來
+3. 跑 App 的終端機有沒有紅字？       有 → 整段複製下來
+4. Supabase 後台：帳號在不在？資料在不在？照片在不在？
+5. 已經放上網路的話：Vercel 的 Deployments 和 Logs 有沒有紅字？
+```
+
+找到什麼，就照下面的方式問 AI。
+
+---
+
+## 問 AI 的正確方式
+
+不要只說「不能用」。把這四樣一起說：
+
+1. **我做了什麼**：在拍照頁按「AI 幫我填」
+2. **我以為會怎樣**：幾秒後格子自動填好
+3. **結果怎樣**：轉了 10 秒，顯示「還沒設定 AI」
+4. **錯誤原文**：畫面、Console 或終端機上的字，整句貼上
+
+```
 我在拍照頁按「AI 幫我填」，
-期待 3 秒內表單自動填好，
-實際上轉圈 10 秒後顯示「尚未設定 AI 金鑰」。
+以為幾秒後格子會自動填好，
+結果轉了 10 秒，顯示「還沒設定 AI」。
 
 我檢查過：
-- .env.local 有 GOOGLE_GENERATIVE_AI_API_KEY（確認存在，不印值）
-- pnpm dev 的終端機沒有錯誤
-- DevTools Network 看到 /api/analyze-meal 回 503
+- .env.local 有放 Google 金鑰，也重新啟動過
+- 終端機沒有紅字
 
-請幫我找出為什麼後端讀不到環境變數。
-不要幫我改程式碼，先告訴我可能的原因與檢查步驟。
+請先告訴我可能的原因和檢查步驟，我確認之後你再改程式。
 ```
 
-> **為什麼要「先告訴我原因，不要改程式碼」**：
-> 直接讓 AI 改，它通常會改到你不知道的地方。先聽診斷，
-> 你判斷合理，再讓它動手。
+> **為什麼要「先告訴我原因，再改程式」**：
+> 直接讓 AI 改，它常常順手改到你不知道的地方。先聽它說原因，
+> 你覺得合理再讓它動手，壞了也知道是哪一步。
+
+---
+
+## 課堂練習：故意弄壞再修回來（第 11 堂）
+
+挑一個做，弄壞之後只看這份對照表修回來：
+
+| 弄壞的方式 | 會看到 | 對照 |
+|---|---|---|
+| 把 `.env.local` 裡 Google 金鑰刪掉最後一個字，重啟 App | AI 填不出來 | [#4](#4-ai-沒反應說還沒設定) |
+| 到 Vercel 把 Google 金鑰那個環境變數刪掉，Redeploy | 網路上的 AI 不能用 | [#5](#5-電腦上可以網路上的版本不行) |
+| 在 Supabase 後台建一個新帳號，**不**勾 Auto Confirm | 這個帳號登不進去 | [#1](#1-登入不了一直轉圈) |
+
+修好之後，記得把東西改回原樣。
 
 ---
 
 ## 一句話原則
 
 > **先看錯誤訊息，再懷疑你的假設。**
-> 九成的 Debug 時間，都花在「我以為是 A 的問題，其實是 B」。
+> 大部分卡住的時間，都花在「我以為是 A 的問題，其實是 B」。
