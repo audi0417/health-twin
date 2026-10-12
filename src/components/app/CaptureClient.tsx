@@ -42,8 +42,6 @@ type AiState =
       note: string;
       advice?: string;
       goal?: string;
-      situation?: string;
-      situationNote?: string;
     }
   | { status: "error"; message: string }
   | { status: "needsKey"; message: string };
@@ -99,8 +97,6 @@ export function CaptureClient({ logs }: { logs: DailyLog[] }) {
         items?: string[];
         advice?: string;
         goal?: string;
-        situation?: string;
-        situationNote?: string;
         error?: string;
         needsKey?: boolean;
       };
@@ -133,8 +129,6 @@ export function CaptureClient({ logs }: { logs: DailyLog[] }) {
         note: data.items?.length ? `辨識品項：${data.items.join("、")}` : "AI 已預填，請確認。",
         advice: data.advice,
         goal: data.goal,
-        situation: data.situation,
-        situationNote: data.situationNote,
       });
     } catch {
       // 網路斷了或 API 還沒部署 → fallback 成手動填寫，不讓流程中斷
@@ -265,23 +259,13 @@ export function CaptureClient({ logs }: { logs: DailyLog[] }) {
                   {ai.note} 請確認數字無誤再儲存。
                 </p>
               )}
-              {/* 3-1 依目標給建議、3-2 情境提醒：AI 讀了「我的」頁面（長期記憶）才寫得出來 */}
-              {ai.status === "done" && (ai.advice || ai.situationNote) && (
-                <div className="mt-3 space-y-2 rounded-2xl bg-primary p-4 text-primary-foreground">
-                  {ai.advice && (
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-primary-foreground/70">
-                        給你的建議{ai.goal ? `｜目標：${ai.goal}` : ""}
-                      </p>
-                      <p className="mt-1 text-[13px] leading-relaxed text-pretty">{ai.advice}</p>
-                    </div>
-                  )}
-                  {ai.situationNote && (
-                    <p className="text-[11px] leading-relaxed text-primary-foreground/80">
-                      {ai.situation && ai.situation !== "日常" ? `${ai.situation}：` : ""}
-                      {ai.situationNote}
-                    </p>
-                  )}
+              {/* 3-1 依目標給建議：AI 讀了「我的」頁面（長期記憶）才寫得出來 */}
+              {ai.status === "done" && ai.advice && (
+                <div className="mt-3 rounded-2xl bg-primary p-4 text-primary-foreground">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-primary-foreground/70">
+                    給你的建議{ai.goal ? `｜目標：${ai.goal}` : ""}
+                  </p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-pretty">{ai.advice}</p>
                 </div>
               )}
               {ai.status === "error" && (
