@@ -49,7 +49,7 @@ export interface WorkoutRecord {
 }
 
 export type Gender = "女" | "男" | "其他";
-export type Goal = "減脂" | "增肌" | "維持" | "改善作息";
+export type Goal = "減脂" | "增肌" | "均衡";
 /** 4-1 訓練目標與運動經驗：AI 教練排菜單時讀這兩個 */
 export type TrainingGoal = "減脂" | "增肌" | "體能提升";
 export type ExerciseExperience = "新手" | "偶爾" | "規律";

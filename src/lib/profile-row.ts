@@ -18,7 +18,7 @@ export interface ProfileRow {
   height: number | null;
   weight: number | null;
   gender: Profile["gender"] | null;
-  goal: Profile["goal"] | null;
+  goal: string | null; // 舊資料可能還是「維持」「改善作息」，讀進來時轉成「均衡」
   target_weight: number | null;
   calorie_target: number | null;
   protein_target: number | null;
@@ -39,6 +39,12 @@ const DEFAULT_TARGETS = {
   stepTarget: 8000,
 };
 
+const GOALS: readonly Profile["goal"][] = ["減脂", "增肌", "均衡"];
+
+/** 課綱改成 減脂／增肌／均衡 之前存的「維持」「改善作息」，都當成「均衡」 */
+const toGoal = (goal: string | null): Profile["goal"] =>
+  (GOALS as readonly string[]).includes(goal ?? "") ? (goal as Profile["goal"]) : "均衡";
+
 export function profileFromRow(row: ProfileRow): Profile {
   return {
     name: row.name,
@@ -46,7 +52,7 @@ export function profileFromRow(row: ProfileRow): Profile {
     height: row.height ?? 0,
     weight: row.weight ?? 0,
     gender: row.gender ?? "其他",
-    goal: row.goal ?? "維持",
+    goal: toGoal(row.goal),
     targetWeight: row.target_weight ?? 0,
     calorieTarget: row.calorie_target ?? DEFAULT_TARGETS.calorieTarget,
     proteinTarget: row.protein_target ?? DEFAULT_TARGETS.proteinTarget,

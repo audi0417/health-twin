@@ -77,3 +77,18 @@ describe("diffProfile", () => {
     });
   });
 });
+
+describe("目標改成 減脂／增肌／均衡", () => {
+  it("舊資料存的「維持」「改善作息」讀進來是「均衡」，不會讓目標選項一個都沒亮", () => {
+    expect(profileFromRow({ ...fullRow, goal: "維持" }).goal).toBe("均衡");
+    expect(profileFromRow({ ...fullRow, goal: "改善作息" }).goal).toBe("均衡");
+  });
+
+  it("新帳號還沒選目標時是「均衡」", () => {
+    expect(profileFromRow({ ...fullRow, goal: null }).goal).toBe("均衡");
+  });
+
+  it("減脂、增肌照原樣讀進來", () => {
+    expect(profileFromRow({ ...fullRow, goal: "增肌" }).goal).toBe("增肌");
+  });
+});

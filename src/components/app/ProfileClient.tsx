@@ -9,7 +9,7 @@ import { updateProfile } from "@/lib/actions";
 import { diffProfile } from "@/lib/profile-row";
 import { PageHeader } from "@/components/app/PageHeader";
 
-const GOALS: Profile["goal"][] = ["減脂", "增肌", "維持", "改善作息"];
+const GOALS: Profile["goal"][] = ["減脂", "增肌", "均衡"];
 const GENDERS: Profile["gender"][] = ["女", "男", "其他"];
 const TRAINING_GOALS: Profile["trainingGoal"][] = ["減脂", "增肌", "體能提升"];
 const EXPERIENCES: { value: Profile["experience"]; hint: string }[] = [
@@ -194,7 +194,7 @@ export function ProfileClient({ profile: initial }: { profile: Profile }) {
       </Section>
 
       <Section step="02" title="你的目標">
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {GOALS.map((g) => (
             <Chip
               key={g}

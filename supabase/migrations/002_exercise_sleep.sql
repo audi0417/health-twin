@@ -1,5 +1,5 @@
 -- ============================================
--- 智慧健康分身：運動紀錄（4-1）＋ 睡眠與精力（4-3）
+-- 智慧健康分身：目標調整（3-1）＋ 運動紀錄（4-1）＋ 睡眠與精力（4-3）
 -- ============================================
 --
 -- 【教學重點】這份 SQL 示範「App 長大時，資料庫怎麼跟著長」：
@@ -10,6 +10,13 @@
 --  Supabase Dashboard → SQL Editor → New query → Run。
 --
 --  跟 001 一樣可以重複執行，貼兩次也不會壞。
+
+-- 0. 個人檔案的目標改成 減脂／增肌／均衡（3-1）
+--  舊的「維持」「改善作息」先轉成「均衡」，再換上新的 check 條件。
+alter table public.profiles drop constraint if exists profiles_goal_check;
+update public.profiles set goal = '均衡' where goal in ('維持','改善作息');
+alter table public.profiles
+  add constraint profiles_goal_check check (goal in ('減脂','增肌','均衡'));
 
 -- 1. 個人檔案：訓練目標、運動經驗、身體注意事項（4-1）
 alter table public.profiles

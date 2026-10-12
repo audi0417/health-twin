@@ -21,7 +21,7 @@ create table if not exists public.profiles (
   height numeric check (height between 100 and 230),
   weight numeric check (weight between 30 and 250),
   gender text check (gender in ('女','男','其他')),
-  goal text check (goal in ('減脂','增肌','維持','改善作息')),
+  goal text check (goal in ('減脂','增肌','均衡')),
   target_weight numeric,
   calorie_target int default 2000,
   protein_target int default 90,
