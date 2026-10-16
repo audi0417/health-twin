@@ -5,14 +5,20 @@ import { DailyReviewSchema, WeeklyReviewSchema } from "@/lib/schemas/review";
 import { REVIEW_DAILY_SYSTEM } from "@/lib/prompts/review-daily";
 import { REVIEW_WEEKLY_SYSTEM } from "@/lib/prompts/review-weekly";
 import { loadState } from "@/lib/actions";
-import { dateKey, lastNDays, shortDate } from "@/lib/date";
+import { addDays, daysBetween, parseClientToday, shortDate, weeklyReviewTarget } from "@/lib/date";
+import { getSupabaseServer } from "@/lib/supabase/server";
 import { avgOf, dayTotals } from "@/lib/suggestions";
 import { buildProfileContext } from "@/lib/prompts/shared";
 import type { AppState } from "@/lib/types";
 
 /**
- * GET /api/review?range=daily  → 今日回顧
- * GET /api/review?range=weekly → 本週回顧
+ * GET /api/review?range=daily&today=YYYY-MM-DD  → 今日回顧（每次打開都重新產生）
+ * GET /api/review?range=weekly&today=YYYY-MM-DD → 每週回顧（一週只產生一次，存在 weekly_reviews）
+ *
+ * today 由瀏覽器帶來：伺服器在 UTC，台灣早上 8 點前會差一天。
+ *
+ * 每週回顧：週日產生「這一週」、週一到週六看「上一週」（weeklyReviewTarget）。
+ * 那一週已經存過就直接回傳，不叫 AI；還沒存才產生一次並存起來。
  *
  * 【教學重點】
  *  - 把「使用者的資料」組成 prompt 的【資料】段落送給模型——
@@ -47,38 +53,52 @@ function dayLine(d: {
   );
 }
 
-/** 組【資料】段落。數字以外的欄位（email、id）一律不送給模型 */
-function buildDataContext(state: AppState, range: "daily" | "weekly") {
-  const today = dateKey();
-  const todayTotals = dayTotals(state, today);
-  const week = lastNDays(7).map((d) => ({ date: d, ...dayTotals(state, d) }));
-  const loggedDays = week.filter(
+/**
+ * 組【資料】段落。數字以外的欄位（email、id）一律不送給模型
+ *
+ * daily：今天＋近 7 天；weekly：指定的那一週（週一到週日）＋前一週的平均
+ */
+function buildDataContext(
+  state: AppState,
+  range: "daily" | "weekly",
+  today: string,
+  week: { weekStart: string; weekEnd: string },
+) {
+  const days =
+    range === "weekly"
+      ? daysBetween(week.weekStart, week.weekEnd)
+      : daysBetween(addDays(today, -6), today);
+  const rows = days.map((d) => ({ date: d, ...dayTotals(state, d) }));
+  const loggedDays = rows.filter(
     (d) => d.meals.length > 0 || d.sleep > 0 || d.workouts.length > 0,
   ).length;
 
-  const lines = [
-    buildProfileContext(state.profile),
+  const lines = [buildProfileContext(state.profile), ""];
+  if (range === "daily") {
+    lines.push("【今日紀錄】", dayLine({ date: today, ...dayTotals(state, today) }), "");
+  }
+  lines.push(
+    range === "weekly"
+      ? `【這一週的紀錄（${shortDate(week.weekStart)}–${shortDate(week.weekEnd)}，週一到週日）】`
+      : "【本週紀錄（近 7 天，含今天）】",
+    ...rows.map((d) => `${dayLine(d)}${d.meals.length ? "" : "（無餐點紀錄）"}`),
     "",
-    "【今日紀錄】",
-    dayLine({ date: today, ...todayTotals }),
-    "",
-    "【本週紀錄（近 7 天，含今天）】",
-    ...week.map((d) => `${dayLine(d)}${d.meals.length ? "" : "（無餐點紀錄）"}`),
-    "",
-    `本週有紀錄的天數：${loggedDays} / 7`,
-  ];
+    `這一週有紀錄的天數：${loggedDays} / 7`,
+  );
 
   if (range === "weekly") {
-    // 本週 vs 上週的比較數字——這是 weekly 回顧的核心
+    // 這一週 vs 前一週的比較數字——這是 weekly 回顧的核心
     // 平均只算有記的天；一天都沒記就明說，不給模型假的 0
-    const prevWeek = lastNDays(14).slice(0, 7).map((d) => dayTotals(state, d));
+    const prevWeek = daysBetween(addDays(week.weekStart, -7), addDays(week.weekStart, -1)).map(
+      (d) => dayTotals(state, d),
+    );
     const mealDays = prevWeek.filter((d) => d.meals.length > 0);
     const fmt = (v: number | null, unit: string, digits = 0) =>
       v === null ? "未記" : `${v.toFixed(digits)} ${unit}`;
     lines.push(
       "",
-      "【上週紀錄（前 7 天）】",
-      `上週有餐點紀錄的天數：${mealDays.length} / 7`,
+      "【前一週紀錄】",
+      `前一週有餐點紀錄的天數：${mealDays.length} / 7`,
       `平均熱量 ${fmt(avgOf(mealDays.map((d) => d.calories)), "大卡")} / 平均蛋白質 ${fmt(
         avgOf(mealDays.map((d) => d.protein)),
         "g",
@@ -96,9 +116,31 @@ function buildDataContext(state: AppState, range: "daily" | "weekly") {
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const range = searchParams.get("range") === "weekly" ? "weekly" : "daily";
+  const today = parseClientToday(searchParams.get("today"));
+  const week = weeklyReviewTarget(today);
 
   // 讀已登入使用者自己的資料（沒登入會被導到 /login）
   const state = await loadState();
+  const supabase = await getSupabaseServer();
+
+  // 每週回顧：這一週存過了就直接回傳，不叫 AI
+  if (range === "weekly") {
+    const { data: saved, error } = await supabase
+      .from("weekly_reviews")
+      .select("review, created_at")
+      .eq("week_start", week.weekStart)
+      .maybeSingle();
+    if (error) {
+      console.error("[review] 讀取已存的每週回顧失敗", error.message);
+      return NextResponse.json(
+        { error: "讀不到已存的每週回顧，請確認已執行 supabase/migrations/004_weekly_reviews.sql" },
+        { status: 500 },
+      );
+    }
+    if (saved) {
+      return NextResponse.json({ ...saved.review, ...week, savedAt: saved.created_at, source: "saved" });
+    }
+  }
 
   try {
     const { object } = await generateObject({
@@ -108,13 +150,26 @@ export async function GET(request: Request) {
       messages: [
         {
           role: "user",
-          content: `請依以下資料做${range === "weekly" ? "本週" : "今日"}回顧。\n\n${buildDataContext(
+          content: `請依以下資料做${range === "weekly" ? "這一週的" : "今日"}回顧。\n\n${buildDataContext(
             state,
             range,
+            today,
+            week,
           )}`,
         },
       ],
     });
+
+    if (range === "weekly") {
+      // 存起來，這一週之後都讀這份。兩個分頁同時打開時，只有第一份會存進去
+      const { data: user } = await supabase.auth.getUser();
+      const { error } = await supabase.from("weekly_reviews").upsert(
+        { user_id: user.user?.id, week_start: week.weekStart, review: object },
+        { onConflict: "user_id,week_start", ignoreDuplicates: true },
+      );
+      if (error) console.error("[review] 每週回顧存檔失敗", error.message);
+      return NextResponse.json({ ...object, ...week, source: "ai" });
+    }
 
     return NextResponse.json({ ...object, source: "ai" });
   } catch (err) {

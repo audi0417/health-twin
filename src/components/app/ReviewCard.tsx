@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Sparkles, Loader2 } from "lucide-react";
+import { dateKey, shortDate } from "@/lib/date";
 
 /**
  * AI 回顧卡片（Client Component）
@@ -10,7 +11,8 @@ import { Sparkles, Loader2 } from "lucide-react";
  *  - 初始顯示骨架（秒開，不等 AI）
  *  - 載入中顯示 spinner，載入完淡入
  *  - 沒設 Key（503 + needsKey）→ 顯示提示，頁面其他部分完全正常
- *  - 這張卡只負責「顯示」，不存資料——存是 Server Action 的事
+ *  - 這張卡只負責「顯示」：每週回顧存不存、要不要重新產生，由 /api/review 決定
+ *    （一週只產生一次，週日產生這一週、週一到週六看上一週）
  *
  * 課堂對比：把這段 fetch 換成 Server Component 直接 generateObject，
  * 會發生什麼？（答案：整頁被 AI 速度綁住，TTV 變慢）
@@ -25,6 +27,11 @@ type Review =
       wins: string[];
       lever: string;
       metricsFocus: { metric: string; current: string; suggestion: string }[];
+      // 每週回顧才有
+      pattern?: string;
+      nextWeekFocus?: string;
+      weekStart?: string;
+      weekEnd?: string;
     };
 
 const SKELETON_ROW = "h-3.5 rounded-full bg-muted";
@@ -37,7 +44,8 @@ export function ReviewCard({ range }: { range: "daily" | "weekly" }) {
 
     const run = async () => {
       try {
-        const res = await fetch(`/api/review?range=${range}`);
+        // 「今天」用瀏覽器的日期：伺服器在 UTC，台灣早上 8 點前會差一天
+        const res = await fetch(`/api/review?range=${range}&today=${dateKey()}`);
         const data = (await res.json()) as {
           error?: string;
           needsKey?: boolean;
@@ -45,6 +53,10 @@ export function ReviewCard({ range }: { range: "daily" | "weekly" }) {
           wins?: string[];
           lever?: string;
           metricsFocus?: { metric: string; current: string; suggestion: string }[];
+          pattern?: string;
+          nextWeekFocus?: string;
+          weekStart?: string;
+          weekEnd?: string;
         };
 
         if (cancelled) return;
@@ -63,6 +75,10 @@ export function ReviewCard({ range }: { range: "daily" | "weekly" }) {
           wins: data.wins ?? [],
           lever: data.lever ?? "",
           metricsFocus: data.metricsFocus ?? [],
+          pattern: data.pattern,
+          nextWeekFocus: data.nextWeekFocus,
+          weekStart: data.weekStart,
+          weekEnd: data.weekEnd,
         });
       } catch {
         if (!cancelled) {
@@ -83,9 +99,13 @@ export function ReviewCard({ range }: { range: "daily" | "weekly" }) {
         <div className="flex items-center justify-between">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
             <Sparkles className="size-3.5 text-primary" />
-            {range === "weekly" ? "本週回顧" : "今日回顧"}
+            {range === "weekly" ? "每週回顧" : "今日回顧"}
           </p>
-          <span className="text-[10px] text-step">AI 教練</span>
+          <span className="text-[10px] text-step">
+            {review.status === "done" && review.weekStart && review.weekEnd
+              ? `${shortDate(review.weekStart)}–${shortDate(review.weekEnd)}`
+              : "AI 教練"}
+          </span>
         </div>
 
         {review.status === "loading" && (
@@ -128,11 +148,31 @@ export function ReviewCard({ range }: { range: "daily" | "weekly" }) {
               </ul>
             )}
 
-            {review.lever && (
-              <div className="rounded-xl bg-primary/8 p-2.5 text-[11px] leading-relaxed">
-                <span className="font-semibold text-primary">明天的一件事：</span>
-                <span className="text-foreground">{review.lever}</span>
-              </div>
+            {review.pattern && (
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <span className="font-semibold text-foreground">這週的模式：</span>
+                {review.pattern}
+              </p>
+            )}
+
+            {range === "weekly"
+              ? review.nextWeekFocus && (
+                  <div className="rounded-xl bg-primary/8 p-2.5 text-[11px] leading-relaxed">
+                    <span className="font-semibold text-primary">下週專心一件事：</span>
+                    <span className="text-foreground">{review.nextWeekFocus}</span>
+                  </div>
+                )
+              : review.lever && (
+                  <div className="rounded-xl bg-primary/8 p-2.5 text-[11px] leading-relaxed">
+                    <span className="font-semibold text-primary">明天的一件事：</span>
+                    <span className="text-foreground">{review.lever}</span>
+                  </div>
+                )}
+
+            {range === "weekly" && (
+              <p className="text-[10px] leading-relaxed text-step">
+                每週日產生一次並存起來，這一週之後打開都是同一份。
+              </p>
             )}
 
             {review.metricsFocus.length > 0 && (

@@ -125,7 +125,8 @@ Supabase 則是必要的：沒登入會被導到 `/login`，沒設定會被導�
 - `supabase/migrations/001_init.sql` — 三張表 + RLS + 註冊 trigger（2-4）
 - `supabase/migrations/002_exercise_sleep.sql` — 目標調整、運動紀錄表、睡眠與精力欄位、訓練目標（3-1、4-1、4-3）
 - `supabase/migrations/003_keepalive.sql` — 給 Vercel Cron 每天喚醒用的函式，避免免費專案被暫停（2-4）
-- **示範版依序跑 001 → 002 → 003**
+- `supabase/migrations/004_weekly_reviews.sql` — 每週回顧存起來，一週只叫 AI 一次（4-4）
+- **示範版依序跑 001 → 002 → 003 → 004**
 
 ---
 
