@@ -123,7 +123,9 @@ Supabase 則是必要的：沒登入會被導到 `/login`，沒設定會被導�
 - `docs/Debug對照表.md` — 卡住時先查這裡
 - `docs/課後Challenge.md` — 課後七個延伸改造
 - `supabase/migrations/001_init.sql` — 三張表 + RLS + 註冊 trigger（2-4）
-- `supabase/migrations/002_exercise_sleep.sql` — 運動紀錄表、睡眠與精力欄位、訓練目標（4-1、4-3）。**示範版要先跑 001 再跑 002**
+- `supabase/migrations/002_exercise_sleep.sql` — 目標調整、運動紀錄表、睡眠與精力欄位、訓練目標（3-1、4-1、4-3）
+- `supabase/migrations/003_keepalive.sql` — 給 Vercel Cron 每天喚醒用的函式，避免免費專案被暫停（2-4）
+- **示範版依序跑 001 → 002 → 003**
 
 ---
 
@@ -141,7 +143,7 @@ src/
 │  │  └─ profile/        # 個人檔案（AI 的 Context 原料）
 │  ├─ login/             # 登入（在 (app) 之外，無 TabBar；帳號在 Supabase 後台建）
 │  ├─ manifest.ts        # 加到手機主畫面：名字、圖示、全螢幕（圖示在 public/ 與 apple-icon.png）
-│  └─ api/               # 四支 Route Handler，AI 在這裡呼叫（餐點、截圖、運動菜單、回顧）
+│  └─ api/               # Route Handler：四支 AI（餐點、截圖、運動菜單、回顧）＋ cron/keepalive
 ├─ components/app/        # UI 元件（Client 與 Server 分清楚）
 ├─ lib/
 │  ├─ ai.ts              # AI 模型設定（Demo 只接 Google）
@@ -219,7 +221,7 @@ A：Demo 版只接 Google。想換的話，請 AI 幫你改 `src/lib/ai.ts`
 **Q：一定要接 Supabase 嗎？**
 A：要。資料全部存在 Supabase，沒接的話所有頁面都會導到設定頁。
 免費方案就夠用，2-4 的 RLS 實驗也是整門課最值得做的一個。
-免費專案閒置一段時間會自動暫停，記得定期登入。
+免費專案一週沒有活動會自動暫停；示範版用 Vercel Cron 每天喚醒一次（`vercel.json` 的 `crons`，要先跑 `003_keepalive.sql`）。
 
 **Q：圖表為什麼不用套件？**
 A：長條圖本質就是「一排 div」。自己畫一次，
