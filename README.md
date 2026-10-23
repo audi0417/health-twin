@@ -120,13 +120,15 @@ Supabase 則是必要的：沒登入會被導到 `/login`，沒設定會被導�
 
 ### 其他
 
-- `docs/Debug對照表.md` — 卡住時先查這裡
+- `docs/名詞小抄.md` — 看不懂的詞先查這裡（終端機、commit、RLS、環境變數…）
+- `docs/Debug對照表.md` — 卡住時先查這裡（含跟不上進度、AI 額度用完）
 - `docs/課後Challenge.md` — 課後七個延伸改造
 - `supabase/migrations/001_init.sql` — 三張表 + RLS + 註冊 trigger（2-4）
 - `supabase/migrations/002_exercise_sleep.sql` — 目標調整、運動紀錄表、睡眠與精力欄位、訓練目標（3-1、4-1、4-3）
 - `supabase/migrations/003_keepalive.sql` — 給 Vercel Cron 每天喚醒用的函式，避免免費專案被暫停（2-4）
 - `supabase/migrations/004_weekly_reviews.sql` — 每週回顧存起來，一週只叫 AI 一次（4-4）
-- **示範版依序跑 001 → 002 → 003 → 004**
+- `supabase/migrations/005_daily_reviews.sql` — 今日回顧存起來，資料沒變就不重新叫 AI（4-4）
+- **示範版依序跑 001 → 002 → 003 → 004 → 005**
 
 ---
 
