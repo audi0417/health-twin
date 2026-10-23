@@ -71,3 +71,8 @@ export const ExercisePlanSchema = z.object({
 });
 
 export type ExercisePlan = z.infer<typeof ExercisePlanSchema>;
+
+/** 4-2 客製化選單：固定選項，前端顯示、後端驗證都用這份，不讓任意文字進 prompt */
+export const FOCUS_OPTIONS = ["全身", "下肢", "上半身", "核心"] as const;
+export const EQUIPMENT_OPTIONS = ["什麼都沒有", "水瓶", "彈力帶", "啞鈴"] as const;
+export const LOCATION_OPTIONS = ["在家", "辦公室", "戶外"] as const;

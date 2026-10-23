@@ -7,12 +7,13 @@ import { REVIEW_WEEKLY_SYSTEM } from "@/lib/prompts/review-weekly";
 import { loadState } from "@/lib/actions";
 import { addDays, daysBetween, parseClientToday, shortDate, weeklyReviewTarget } from "@/lib/date";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { reviewFingerprint } from "@/lib/review-cache";
 import { avgOf, dayTotals } from "@/lib/suggestions";
 import { buildProfileContext } from "@/lib/prompts/shared";
 import type { AppState } from "@/lib/types";
 
 /**
- * GET /api/review?range=daily&today=YYYY-MM-DD  → 今日回顧（每次打開都重新產生）
+ * GET /api/review?range=daily&today=YYYY-MM-DD  → 今日回顧（資料沒變就用存好的，存在 daily_reviews）
  * GET /api/review?range=weekly&today=YYYY-MM-DD → 每週回顧（一週只產生一次，存在 weekly_reviews）
  *
  * today 由瀏覽器帶來：伺服器在 UTC，台灣早上 8 點前會差一天。
@@ -142,6 +143,23 @@ export async function GET(request: Request) {
     }
   }
 
+  const context = buildDataContext(state, range, today, week);
+
+  // 今日回顧：今天存過、而且資料一個字都沒變，就直接回傳，不叫 AI。
+  // 讀不到（例如還沒跑 005）就照舊重新產生，不讓數據頁壞掉。
+  const fingerprint = reviewFingerprint(context);
+  if (range === "daily") {
+    const { data: saved, error } = await supabase
+      .from("daily_reviews")
+      .select("review, fingerprint")
+      .eq("date", today)
+      .maybeSingle();
+    if (error) console.error("[review] 讀取已存的今日回顧失敗（還沒跑 005？）", error.message);
+    if (saved && saved.fingerprint === fingerprint) {
+      return NextResponse.json({ ...saved.review, source: "saved" });
+    }
+  }
+
   try {
     const { object } = await generateObject({
       model: getModel(),
@@ -150,19 +168,14 @@ export async function GET(request: Request) {
       messages: [
         {
           role: "user",
-          content: `請依以下資料做${range === "weekly" ? "這一週的" : "今日"}回顧。\n\n${buildDataContext(
-            state,
-            range,
-            today,
-            week,
-          )}`,
+          content: `請依以下資料做${range === "weekly" ? "這一週的" : "今日"}回顧。\n\n${context}`,
         },
       ],
     });
 
+    const { data: user } = await supabase.auth.getUser();
     if (range === "weekly") {
       // 存起來，這一週之後都讀這份。兩個分頁同時打開時，只有第一份會存進去
-      const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase.from("weekly_reviews").upsert(
         { user_id: user.user?.id, week_start: week.weekStart, review: object },
         { onConflict: "user_id,week_start", ignoreDuplicates: true },
@@ -171,6 +184,18 @@ export async function GET(request: Request) {
       return NextResponse.json({ ...object, ...week, source: "ai" });
     }
 
+    // 今日回顧：覆蓋今天那份，連同這次的資料指紋
+    const { error } = await supabase.from("daily_reviews").upsert(
+      {
+        user_id: user.user?.id,
+        date: today,
+        fingerprint,
+        review: object,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,date" },
+    );
+    if (error) console.error("[review] 今日回顧存檔失敗", error.message);
     return NextResponse.json({ ...object, source: "ai" });
   } catch (err) {
     if (err instanceof MissingAiKeyError) {

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Plus, Trash2, Droplets, Footprints, Moon, Dumbbell } from "lucide-react";
 import type { AppState, MealType } from "@/lib/types";
-import { dateKey } from "@/lib/date";
+import { addDays, dateKey } from "@/lib/date";
 import { removeMeal, removeWorkout, upsertLog } from "@/lib/actions";
 import { PageHeader } from "@/components/app/PageHeader";
 import { UploadSheet } from "@/components/app/UploadSheet";
@@ -23,8 +23,14 @@ export function RecordsClient({ state, defaultOpen = false }: { state: AppState;
   const todayLog =
     state.logs.find((l) => l.date === t) ?? { date: t, water: 0, steps: 0, sleep: 0 };
 
+  // 只列最近 14 天：照片每張 100-300KB，全部列出來的話，用一年後每打開一次
+  // 紀錄頁就要下載上百 MB，Supabase 免費方案每月的流量很快就用完
+  const since = addDays(t, -(RECENT_DAYS - 1));
+  const recentMeals = state.meals.filter((m) => m.date >= since);
+  const olderCount = state.meals.length - recentMeals.length;
+
   // 依日期分組，再由新到舊排序
-  const grouped = state.meals.reduce<Record<string, typeof state.meals>>((acc, m) => {
+  const grouped = recentMeals.reduce<Record<string, typeof state.meals>>((acc, m) => {
     (acc[m.date] ??= []).push(m);
     return acc;
   }, {});
@@ -157,6 +163,8 @@ export function RecordsClient({ state, defaultOpen = false }: { state: AppState;
                       <img
                         src={m.photo}
                         alt={m.name}
+                        loading="lazy"
+                        decoding="async"
                         className="size-12 shrink-0 rounded-xl object-cover"
                       />
                     ) : (
@@ -183,6 +191,11 @@ export function RecordsClient({ state, defaultOpen = false }: { state: AppState;
             </ul>
           </div>
         ))}
+        {olderCount > 0 && (
+          <p className="text-center text-[11px] text-step">
+            只顯示最近 {RECENT_DAYS} 天。更早的 {olderCount} 餐都還在，數據頁與回顧照樣會用到。
+          </p>
+        )}
       </section>
 
       {open && <UploadSheet logs={state.logs} onClose={closeSheet} />}
@@ -222,5 +235,7 @@ function LogField({
     </label>
   );
 }
+
+const RECENT_DAYS = 14;
 
 export const MEAL_TYPES: MealType[] = ["早餐", "午餐", "晚餐", "點心"];
