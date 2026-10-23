@@ -3,7 +3,7 @@ import { MEDICAL_DISCLAIMER, DATA_DISCIPLINE } from "@/lib/prompts/shared";
 /**
  * 08｜健康分身總覽（整合飲食＋運動＋作息）
  *
- * 這是第 9 堂「整合」的 prompt：三個顧問合作，
+ * 這是第五章「整合」的 prompt：三個顧問合作，
  * 給出一份「下週的單一行動計畫」。
  */
 

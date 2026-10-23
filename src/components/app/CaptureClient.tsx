@@ -3,20 +3,23 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, ImagePlus, RotateCcw, Sparkles, Loader2 } from "lucide-react";
-import type { MealType } from "@/lib/types";
+import type { DailyLog, MealType } from "@/lib/types";
 import { dateKey } from "@/lib/date";
 import { downscaleToDataUrl } from "@/lib/image";
 import { addMeal } from "@/lib/actions";
 import { PageHeader } from "@/components/app/PageHeader";
 import { RecordKindTabs, type RecordKind } from "@/components/app/RecordKindTabs";
 import { QuickLogForm } from "@/components/app/QuickLogForm";
+import { WorkoutForm } from "@/components/app/WorkoutForm";
+import { SleepForm } from "@/components/app/SleepForm";
 
 const MEAL_TYPES: MealType[] = ["早餐", "午餐", "晚餐", "點心"];
 
 const HEADERS: Record<RecordKind, { eyebrow: string; title: string }> = {
   meal: { eyebrow: "Snap a meal", title: "拍下這一餐" },
   water: { eyebrow: "Log water", title: "記一杯水" },
-  steps: { eyebrow: "Log activity", title: "記下今天的活動" },
+  exercise: { eyebrow: "Log a workout", title: "記下今天的運動" },
+  sleep: { eyebrow: "Log sleep", title: "記下昨晚的睡眠" },
 };
 
 /** 依現在時間猜餐別：這是「常識」，AI 會做得更好，但先有基本款 */
@@ -31,14 +34,23 @@ const guessType = (): MealType => {
 type AiState =
   | { status: "idle" }
   | { status: "thinking" }
-  | { status: "done"; name: string; calories: string; protein: string; note: string }
+  | {
+      status: "done";
+      name: string;
+      calories: string;
+      protein: string;
+      note: string;
+      advice?: string;
+      goal?: string;
+    }
   | { status: "error"; message: string }
   | { status: "needsKey"; message: string };
 
 /**
  * 拍照頁（Client Component）
  *
- * 上方切換 餐點／飲水／運動。餐點走拍照流程，飲水與運動用快速紀錄表單。
+ * 上方切換 餐點／飲水／運動／睡眠。餐點走拍照流程；飲水用快速紀錄表單；
+ * 運動（4-1）與睡眠（4-3）各有自己的表單，也都能上傳截圖讓 AI 讀。
  *
  * 餐點流程：拍照/選圖 → 壓縮 → （D3 後）AI 辨識預填 → 使用者確認 → 儲存
  *
@@ -47,7 +59,7 @@ type AiState =
  *  有設 key   → 按下去三秒內自動填好名字/大卡/蛋白質，使用者檢查後儲存。
  * 這樣課堂示範時，前後兩種狀態都能 Live Demo，不用改程式碼。
  */
-export function CaptureClient() {
+export function CaptureClient({ logs }: { logs: DailyLog[] }) {
   const router = useRouter();
   const [kind, setKind] = useState<RecordKind>("meal");
   const camRef = useRef<HTMLInputElement>(null);
@@ -83,17 +95,19 @@ export function CaptureClient() {
         calories?: number;
         protein?: number;
         items?: string[];
+        advice?: string;
+        goal?: string;
         error?: string;
         needsKey?: boolean;
       };
 
       // 沒設 AI Key：後端回 503 + needsKey。
-      // 這不是「壞掉」，是「還沒設定」——提示學員去 docs/04 設定，
+      // 這不是「壞掉」，是「還沒設定」——提示學員去 docs/3-1 設定，
       // 同時下方表單完全可用，先手動填也能儲存。
       if (data.needsKey) {
         setAi({
           status: "needsKey",
-          message: data.error ?? "尚未設定 AI 金鑰，請見 docs/04。",
+          message: data.error ?? "尚未設定 AI 金鑰，請見 docs/3-1。",
         });
         return;
       }
@@ -113,6 +127,8 @@ export function CaptureClient() {
         calories: String(data.calories ?? 0),
         protein: String(data.protein ?? 0),
         note: data.items?.length ? `辨識品項：${data.items.join("、")}` : "AI 已預填，請確認。",
+        advice: data.advice,
+        goal: data.goal,
       });
     } catch {
       // 網路斷了或 API 還沒部署 → fallback 成手動填寫，不讓流程中斷
@@ -155,7 +171,11 @@ export function CaptureClient() {
       {kind !== "meal" ? (
         <section className="animate-rise px-5">
           <div className="card-surface p-4">
-            <QuickLogForm key={kind} kind={kind} onSaved={() => router.push("/records")} />
+            {kind === "water" && (
+              <QuickLogForm kind="water" onSaved={() => router.push("/records")} />
+            )}
+            {kind === "exercise" && <WorkoutForm onSaved={() => router.push("/records")} />}
+            {kind === "sleep" && <SleepForm logs={logs} onSaved={() => router.push("/records")} />}
           </div>
         </section>
       ) : (
@@ -239,6 +259,15 @@ export function CaptureClient() {
                   {ai.note} 請確認數字無誤再儲存。
                 </p>
               )}
+              {/* 3-1 依目標給建議：AI 讀了「我的」頁面（長期記憶）才寫得出來 */}
+              {ai.status === "done" && ai.advice && (
+                <div className="mt-3 rounded-2xl bg-primary p-4 text-primary-foreground">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-primary-foreground/70">
+                    給你的建議{ai.goal ? `｜目標：${ai.goal}` : ""}
+                  </p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-pretty">{ai.advice}</p>
+                </div>
+              )}
               {ai.status === "error" && (
                 <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
                   {ai.message}
@@ -251,7 +280,7 @@ export function CaptureClient() {
                   在專案根目錄的 <code className="font-mono">.env.local</code> 補上
                   <code className="font-mono">GOOGLE_GENERATIVE_AI_API_KEY</code>，重開
                   <code className="font-mono">pnpm dev</code> 即可。設定步驟見
-                  <code className="font-mono">docs/04-AI飲食分析_Prompt.md</code>。
+                  <code className="font-mono">docs/3-1_AI飲食顧問.md</code>。
                 </div>
               )}
             </section>

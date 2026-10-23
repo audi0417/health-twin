@@ -29,7 +29,7 @@ export class MissingAiKeyError extends Error {
   constructor() {
     super(
       `尚未設定 AI 金鑰：環境變數 ${ENV_KEY} 沒有值。` +
-        `請到 .env.local 補上 Google AI Studio 的金鑰（教學文件 docs/04）。`,
+        `請到 .env.local 補上 Google AI Studio 的金鑰（教學文件 docs/3-1）。`,
     );
     this.name = "MissingAiKeyError";
   }

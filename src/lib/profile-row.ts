@@ -18,13 +18,17 @@ export interface ProfileRow {
   height: number | null;
   weight: number | null;
   gender: Profile["gender"] | null;
-  goal: Profile["goal"] | null;
+  goal: string | null; // 舊資料可能還是「維持」「改善作息」，讀進來時轉成「均衡」
   target_weight: number | null;
   calorie_target: number | null;
   protein_target: number | null;
   water_target: number | null;
   step_target: number | null;
   habits: string[] | null;
+  // 4-1：002_exercise_sleep.sql 加的欄位；還沒跑 002 的專案讀到 undefined
+  training_goal?: Profile["trainingGoal"] | null;
+  experience?: Profile["experience"] | null;
+  body_notes?: string | null;
 }
 
 // 與 supabase/migrations/001_init.sql 的欄位預設值一致
@@ -35,6 +39,12 @@ const DEFAULT_TARGETS = {
   stepTarget: 8000,
 };
 
+const GOALS: readonly Profile["goal"][] = ["減脂", "增肌", "均衡"];
+
+/** 課綱改成 減脂／增肌／均衡 之前存的「維持」「改善作息」，都當成「均衡」 */
+const toGoal = (goal: string | null): Profile["goal"] =>
+  (GOALS as readonly string[]).includes(goal ?? "") ? (goal as Profile["goal"]) : "均衡";
+
 export function profileFromRow(row: ProfileRow): Profile {
   return {
     name: row.name,
@@ -42,13 +52,17 @@ export function profileFromRow(row: ProfileRow): Profile {
     height: row.height ?? 0,
     weight: row.weight ?? 0,
     gender: row.gender ?? "其他",
-    goal: row.goal ?? "維持",
+    goal: toGoal(row.goal),
     targetWeight: row.target_weight ?? 0,
     calorieTarget: row.calorie_target ?? DEFAULT_TARGETS.calorieTarget,
     proteinTarget: row.protein_target ?? DEFAULT_TARGETS.proteinTarget,
     waterTarget: row.water_target ?? DEFAULT_TARGETS.waterTarget,
     stepTarget: row.step_target ?? DEFAULT_TARGETS.stepTarget,
     habits: row.habits ?? [],
+    trainingGoal: row.training_goal ?? "體能提升",
+    // 沒填就當新手：AI 教練從保守開始
+    experience: row.experience ?? "新手",
+    bodyNotes: row.body_notes ?? "",
   };
 }
 
@@ -65,6 +79,9 @@ const COLUMN: Record<keyof Profile, keyof ProfileRow> = {
   waterTarget: "water_target",
   stepTarget: "step_target",
   habits: "habits",
+  trainingGoal: "training_goal",
+  experience: "experience",
+  bodyNotes: "body_notes",
 };
 
 /** 只轉有傳進來的欄位：個人檔案頁每次只改一個欄位 */

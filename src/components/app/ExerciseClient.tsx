@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { Dumbbell, Loader2, AlertTriangle } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
-import type { ExercisePlan } from "@/lib/schemas/exercise";
+import {
+  EQUIPMENT_OPTIONS,
+  FOCUS_OPTIONS,
+  LOCATION_OPTIONS,
+  type ExercisePlan,
+} from "@/lib/schemas/exercise";
 
 /**
  * 運動顧問（Client Component）
@@ -23,11 +28,27 @@ type State =
   | { status: "error"; message: string }
   | { status: "done"; plan: ExercisePlan };
 
-const FOCUS_OPTIONS = ["全身", "下肢", "上半身", "核心"] as const;
+type Equipment = (typeof EQUIPMENT_OPTIONS)[number];
+
+const chip = (active: boolean) =>
+  active
+    ? "rounded-xl bg-primary py-2 text-xs font-semibold text-primary-foreground"
+    : "rounded-xl bg-background py-2 text-xs font-medium text-muted-foreground ring-1 ring-black/5";
 
 export function ExerciseClient() {
   const [minutes, setMinutes] = useState(30);
   const [focus, setFocus] = useState<(typeof FOCUS_OPTIONS)[number]>("全身");
+  const [equipment, setEquipment] = useState<Equipment[]>(["什麼都沒有"]);
+  const [location, setLocation] = useState<(typeof LOCATION_OPTIONS)[number]>("在家");
+
+  /** 「什麼都沒有」跟其他器材互斥；全部取消時回到「什麼都沒有」 */
+  const toggleEquipment = (e: Equipment) =>
+    setEquipment((cur) => {
+      if (e === "什麼都沒有") return ["什麼都沒有"];
+      const rest = cur.filter((x) => x !== "什麼都沒有");
+      const next = rest.includes(e) ? rest.filter((x) => x !== e) : [...rest, e];
+      return next.length ? next : ["什麼都沒有"];
+    });
   const [state, setState] = useState<State>({ status: "idle" });
 
   const generate = async () => {
@@ -37,7 +58,7 @@ export function ExerciseClient() {
       const res = await fetch("/api/analyze-exercise", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ minutes, focus }),
+        body: JSON.stringify({ minutes, focus, equipment, location }),
       });
       const data = (await res.json()) as ExercisePlan & {
         error?: string;
@@ -84,16 +105,34 @@ export function ExerciseClient() {
             <p className="text-xs font-medium text-muted-foreground">想加強的部位</p>
             <div className="mt-2 grid grid-cols-4 gap-2">
               {FOCUS_OPTIONS.map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setFocus(f)}
-                  className={
-                    f === focus
-                      ? "rounded-xl bg-primary py-2 text-xs font-semibold text-primary-foreground"
-                      : "rounded-xl bg-background py-2 text-xs font-medium text-muted-foreground ring-1 ring-black/5"
-                  }
-                >
+                <button key={f} onClick={() => setFocus(f)} className={chip(f === focus)}>
                   {f}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">手邊有什麼（可複選）</p>
+            <div className="mt-2 grid grid-cols-4 gap-2">
+              {EQUIPMENT_OPTIONS.map((e) => (
+                <button
+                  key={e}
+                  onClick={() => toggleEquipment(e)}
+                  className={chip(equipment.includes(e))}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">在哪裡運動</p>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {LOCATION_OPTIONS.map((l) => (
+                <button key={l} onClick={() => setLocation(l)} className={chip(l === location)}>
+                  {l}
                 </button>
               ))}
             </div>
@@ -124,7 +163,7 @@ export function ExerciseClient() {
             <br />
             在 <code className="font-mono">.env.local</code> 補上任一家 API Key，
             重開 <code className="font-mono">pnpm dev</code>。步驟見
-            <code className="font-mono"> docs/06-運動顧問_Prompt.md</code>。
+            <code className="font-mono"> docs/4-2_AI訓練菜單.md</code>。
           </div>
         </section>
       )}

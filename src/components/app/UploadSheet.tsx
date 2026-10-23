@@ -7,10 +7,12 @@ import { addMeal } from "@/lib/actions";
 import { MEAL_TYPES } from "@/components/app/RecordsClient";
 import { RecordKindTabs, type RecordKind } from "@/components/app/RecordKindTabs";
 import { QuickLogForm } from "@/components/app/QuickLogForm";
-import type { MealType } from "@/lib/types";
+import { WorkoutForm } from "@/components/app/WorkoutForm";
+import { SleepForm } from "@/components/app/SleepForm";
+import type { DailyLog, MealType } from "@/lib/types";
 
 /**
- * 手動新增紀錄的 bottom sheet：上方切換 餐點／飲水／運動。
+ * 手動新增紀錄的 bottom sheet：上方切換 餐點／飲水／運動／睡眠。
  *
  * 課堂示範重點：
  *  - 表單驗證不靠任何套件，只用「可由使用一句話描述」的條件
@@ -20,7 +22,7 @@ import type { MealType } from "@/lib/types";
  *
  * 這個元件會在 D3 之後被拍照頁「辨識完直接呼叫 addMeal」的路線共用。
  */
-export function UploadSheet({ onClose }: { onClose: () => void }) {
+export function UploadSheet({ logs, onClose }: { logs: DailyLog[]; onClose: () => void }) {
   const [kind, setKind] = useState<RecordKind>("meal");
   const [name, setName] = useState("");
   const [type, setType] = useState<MealType>("午餐");
@@ -69,7 +71,7 @@ export function UploadSheet({ onClose }: { onClose: () => void }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[430px] animate-rise rounded-t-[24px] bg-background p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="max-h-[90dvh] w-full max-w-[430px] animate-rise overflow-y-auto rounded-t-[24px] bg-background p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -92,7 +94,9 @@ export function UploadSheet({ onClose }: { onClose: () => void }) {
 
         {kind !== "meal" ? (
           <div className="mt-4">
-            <QuickLogForm key={kind} kind={kind} withDate onSaved={onClose} />
+            {kind === "water" && <QuickLogForm kind="water" withDate onSaved={onClose} />}
+            {kind === "exercise" && <WorkoutForm withDate onSaved={onClose} />}
+            {kind === "sleep" && <SleepForm logs={logs} withDate onSaved={onClose} />}
           </div>
         ) : (
           <>

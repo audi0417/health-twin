@@ -8,7 +8,7 @@ import { z } from "zod";
  *  2. 每個動作都有 rest（組間休息）與 target（部位），
  *     因為初學者最常犯的錯就是「一直做、不休息、代償」
  *
- * 這份合約對應的是 docs/06 的 prompt。
+ * 這份合約對應的是 docs/4-2 的 prompt。
  */
 
 export const EXERCISE_LEVELS = ["初學者", "有基礎", "進階"] as const;
@@ -71,3 +71,8 @@ export const ExercisePlanSchema = z.object({
 });
 
 export type ExercisePlan = z.infer<typeof ExercisePlanSchema>;
+
+/** 4-2 客製化選單：固定選項，前端顯示、後端驗證都用這份，不讓任意文字進 prompt */
+export const FOCUS_OPTIONS = ["全身", "下肢", "上半身", "核心"] as const;
+export const EQUIPMENT_OPTIONS = ["什麼都沒有", "水瓶", "彈力帶", "啞鈴"] as const;
+export const LOCATION_OPTIONS = ["在家", "辦公室", "戶外"] as const;

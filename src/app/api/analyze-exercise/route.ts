@@ -1,18 +1,26 @@
 import { NextResponse } from "next/server";
 import { generateObject } from "ai";
 import { getModel, MissingAiKeyError } from "@/lib/ai";
-import { ExercisePlanSchema } from "@/lib/schemas/exercise";
+import {
+  EQUIPMENT_OPTIONS,
+  ExercisePlanSchema,
+  FOCUS_OPTIONS,
+  LOCATION_OPTIONS,
+} from "@/lib/schemas/exercise";
 import { EXERCISE_SYSTEM } from "@/lib/prompts/exercise";
 import { loadState } from "@/lib/actions";
 import { dateKey, lastNDays } from "@/lib/date";
-import { dayTotals } from "@/lib/suggestions";
+import { avgOf, dayTotals } from "@/lib/suggestions";
 import { buildProfileContext } from "@/lib/prompts/shared";
 import type { ExercisePlan } from "@/lib/schemas/exercise";
 
 /**
  * POST /api/analyze-exercise
  *
- * body: { minutes?: number, focus?: string }
+ * body: { minutes?: number, focus?: string, equipment?: string[], location?: string }
+ *
+ * 部位、器材、地點只接受固定選項（schemas/exercise.ts），其他值直接丟掉，
+ * 不讓任意文字被塞進 prompt。
  *
  * 【教學重點】這支 API 示範「AI 建議類應用的安全設計」：
  *  - 前端只傳「有多少時間、想練哪裡」，不傳任何醫療資訊
@@ -28,14 +36,22 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
-  let body: { minutes?: number; focus?: string } = {};
+  let body: { minutes?: number; focus?: string; equipment: string[]; location?: string } = {
+    equipment: [],
+  };
+  const pick = (v: unknown, options: readonly string[]) =>
+    typeof v === "string" && options.includes(v) ? v : undefined;
 
   // body 可以是空的（全部用預設值），所以解析失敗不直接退
   try {
-    const parsed = (await request.json()) as { minutes?: number; focus?: string };
+    const parsed = (await request.json()) as Record<string, unknown>;
     body = {
       minutes: typeof parsed.minutes === "number" ? parsed.minutes : undefined,
-      focus: typeof parsed.focus === "string" ? parsed.focus : undefined,
+      focus: pick(parsed.focus, FOCUS_OPTIONS),
+      equipment: Array.isArray(parsed.equipment)
+        ? parsed.equipment.filter((e): e is string => !!pick(e, EQUIPMENT_OPTIONS))
+        : [],
+      location: pick(parsed.location, LOCATION_OPTIONS),
     };
   } catch {
     // 空 body：用預設值
@@ -47,19 +63,41 @@ export async function POST(request: Request) {
   const state = await loadState();
   const { profile } = state;
   const last3 = lastNDays(3).map((d) => dayTotals(state, d));
-  const sleepAvg = last3.reduce((a, d) => a + d.sleep, 0) / 3;
+  // 沒記的那天 sleep 是 0，不能算進平均，否則新帳號永遠被當成「睡眠不足」
+  const sleepAvg = avgOf(last3.map((d) => d.sleep).filter((h) => h > 0));
   const stepsToday = dayTotals(state, dateKey()).steps;
+  // 4-1 的運動紀錄：近 3 天做了什麼、累不累，讓 AI 避開昨天練過的、累的就排輕一點
+  const recentWorkouts = last3
+    .flatMap((d) => d.workouts)
+    .map((w) => `${w.date} ${w.kind} ${w.minutes} 分鐘（感覺${w.feeling}）`);
 
   const contextLines = [
     buildProfileContext(profile),
     "",
+    "【運動設定】",
+    `訓練目標：${profile.trainingGoal}`,
+    `運動經驗：${profile.experience}`,
+    `身體要注意的地方：${profile.bodyNotes || "無"}`,
+    "",
     "【今日與近期狀態】",
     `今天步數 ${stepsToday} 步`,
-    `近 3 天平均睡眠 ${sleepAvg.toFixed(1)} 小時${sleepAvg < 6 ? "（睡眠不足，請安排低強度或休息）" : ""}`,
+    `近 3 天運動紀錄：${recentWorkouts.length ? recentWorkouts.join("；") : "無紀錄"}`,
+    sleepAvg === null
+      ? "近 3 天沒有睡眠紀錄"
+      : `近 3 天平均睡眠 ${sleepAvg.toFixed(1)} 小時${sleepAvg < 6 ? "（睡眠不足，請安排低強度或休息）" : ""}`,
     `這次訓練可用時間：${minutes} 分鐘`,
   ];
   if (body.focus) {
     contextLines.push(`使用者想加強的部位：${body.focus}`);
+  }
+  const gear = body.equipment.filter((e) => e !== "什麼都沒有");
+  contextLines.push(
+    `手邊的器材：${gear.length ? `${gear.join("、")}（只能用這些，其他器材一律換成替代動作）` : "沒有器材，只用自身體重與家具"}`,
+  );
+  if (body.location) {
+    contextLines.push(
+      `運動地點：${body.location}${body.location === "辦公室" ? "（空間小、不能流汗太多、不要有跳躍與趴地動作）" : ""}`,
+    );
   }
 
   try {

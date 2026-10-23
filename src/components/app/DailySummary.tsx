@@ -141,7 +141,13 @@ export function DailySummary({
                 color="text-water"
                 border
               />
-              <Stat label="步數" value={today.steps.toLocaleString()} color="text-clay" />
+              <Stat
+                label="步數"
+                value={today.steps.toLocaleString()}
+                color="text-clay"
+                border
+              />
+              <Stat label="運動" value={today.exerciseMinutes} unit="分鐘" color="text-clay" />
             </div>
           </div>
         </div>

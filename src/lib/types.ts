@@ -24,11 +24,35 @@ export interface DailyLog {
   date: string; // YYYY-MM-DD
   water: number; // ml
   steps: number;
-  sleep: number; // hours
+  sleep: number; // hours（這一天的「昨晚」睡了多久）
+  // 4-3 睡眠與精力：沒記就是 undefined，不要當成 0
+  bedTime?: string; // HH:mm，昨晚幾點睡
+  wakeTime?: string; // HH:mm，今天幾點起
+  sleepQuality?: number; // 1-5，自評
+  energy?: number; // 1-5，今天白天的精力，自評
+  sleepNote?: string;
+}
+
+/** 4-1 運動紀錄：一天可以有好幾筆 */
+export const WORKOUT_KINDS = ["快走", "慢跑", "重訓", "瑜伽", "游泳", "騎車"] as const;
+export const WORKOUT_FEELINGS = ["輕鬆", "剛好", "很累"] as const;
+export type WorkoutFeeling = (typeof WORKOUT_FEELINGS)[number];
+
+export interface WorkoutRecord {
+  id: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:mm
+  kind: string; // WORKOUT_KINDS 之一，或使用者自己填
+  minutes: number;
+  feeling: WorkoutFeeling;
+  calories?: number; // 運動 App 截圖讀到才有
 }
 
 export type Gender = "女" | "男" | "其他";
-export type Goal = "減脂" | "增肌" | "維持" | "改善作息";
+export type Goal = "減脂" | "增肌" | "均衡";
+/** 4-1 訓練目標與運動經驗：AI 教練排菜單時讀這兩個 */
+export type TrainingGoal = "減脂" | "增肌" | "體能提升";
+export type ExerciseExperience = "新手" | "偶爾" | "規律";
 
 export interface Profile {
   name: string;
@@ -43,12 +67,16 @@ export interface Profile {
   waterTarget: number; // ml
   stepTarget: number;
   habits: string[];
+  trainingGoal: TrainingGoal;
+  experience: ExerciseExperience;
+  bodyNotes: string; // 身體要注意的地方，例：膝蓋不好
 }
 
 export interface AppState {
   profile: Profile;
   meals: MealRecord[];
   logs: DailyLog[];
+  workouts: WorkoutRecord[];
 }
 
 /** 健康習慣清單：固定選項，避免自由輸入造成 AI 與統計的兜不住 */

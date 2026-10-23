@@ -3,7 +3,7 @@ import { BarChart, Kpi, SleepRow } from "@/components/app/Charts";
 import { ReviewCard } from "@/components/app/ReviewCard";
 import { loadState } from "@/lib/actions";
 import { dateKey, lastNDays, weekdayZh } from "@/lib/date";
-import { dayTotals } from "@/lib/suggestions";
+import { avgOf, dayTotals } from "@/lib/suggestions";
 
 /**
  * 數據頁（Server Component）
@@ -19,8 +19,11 @@ export default async function Page() {
   const rows = days.map((d) => ({ date: d, ...dayTotals(state, d) }));
   const today = dateKey();
 
-  const avg = (k: "calories" | "protein" | "water" | "steps" | "sleep") =>
-    rows.reduce((a, r) => a + r[k], 0) / rows.length;
+  // 平均只算有記的天，沒記的天不當成 0
+  const mealRows = rows.filter((r) => r.meals.length > 0);
+  const avgCal = avgOf(mealRows.map((r) => r.calories));
+  const avgProtein = avgOf(mealRows.map((r) => r.protein));
+  const avgSleep = avgOf(rows.map((r) => r.sleep).filter((h) => h > 0));
 
   // BMI 只當參考指標，不在課堂上做任何診斷
   // 新帳號還沒填身高體重時不算，避免顯示 NaN / Infinity
@@ -42,12 +45,12 @@ export default async function Page() {
       <section className="animate-rise grid grid-cols-3 gap-2 px-5">
         <Kpi
           label="平均大卡"
-          value={Math.round(avg("calories")).toLocaleString()}
+          value={avgCal === null ? "—" : Math.round(avgCal).toLocaleString()}
           sub={`目標 ${profile.calorieTarget.toLocaleString()}`}
         />
         <Kpi
           label="平均蛋白質"
-          value={`${Math.round(avg("protein"))}g`}
+          value={avgProtein === null ? "—" : `${Math.round(avgProtein)}g`}
           sub={`目標 ${profile.proteinTarget}g`}
         />
         <Kpi label="BMI" value={bmi === null ? "—" : bmi.toFixed(1)} sub={bmiLabel} />
@@ -103,15 +106,21 @@ export default async function Page() {
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-muted-foreground">睡眠</p>
             <p className="font-display text-sm font-semibold">
-              平均 {avg("sleep").toFixed(1)} 小時
+              {avgSleep === null ? "還沒有紀錄" : `平均 ${avgSleep.toFixed(1)} 小時`}
             </p>
           </div>
           <SleepRow
             rows={rows.map((r) => ({
               label: weekdayZh(r.date),
               hours: r.sleep,
+              quality: r.sleepQuality,
+              energy: r.energy,
             }))}
           />
+          <p className="mt-2 text-[10px] leading-relaxed text-step">
+            <span className="font-semibold text-primary">綠字</span>是睡眠品質、
+            <span className="font-semibold text-clay">橘字</span>是白天精力（1–5 分，自評）
+          </p>
         </div>
       </section>
     </div>

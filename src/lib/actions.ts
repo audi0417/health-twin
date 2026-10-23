@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { AppState, DailyLog, MealRecord, Profile } from "@/lib/types";
+import type { AppState, DailyLog, MealRecord, Profile, WorkoutRecord } from "@/lib/types";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { dateKey } from "@/lib/date";
-import { addToLog, type LogDelta } from "@/lib/daily-log";
+import { addToLog, logFromRow, type LogDelta, type LogRow } from "@/lib/daily-log";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { profileFromRow, profilePatchToRow, type ProfileRow } from "@/lib/profile-row";
@@ -135,6 +135,52 @@ export async function addLogEntry(date: string, delta: LogDelta) {
   await upsertLog(addToLog((data as DailyLog | null) ?? undefined, date, delta));
 }
 
+/** 4-3：記某一天的睡眠與精力。只寫睡眠相關欄位，不動到當天的飲水與步數 */
+export type SleepEntry = Required<Pick<DailyLog, "sleep">> &
+  Pick<DailyLog, "bedTime" | "wakeTime" | "sleepQuality" | "energy" | "sleepNote">;
+
+export async function saveSleep(date: string, entry: SleepEntry) {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("daily_logs").upsert(
+    {
+      user_id: user.id,
+      date,
+      sleep: entry.sleep,
+      bed_time: entry.bedTime ?? null,
+      wake_time: entry.wakeTime ?? null,
+      sleep_quality: entry.sleepQuality ?? null,
+      energy: entry.energy ?? null,
+      sleep_note: entry.sleepNote?.trim() || null,
+    },
+    { onConflict: "user_id,date" },
+  );
+  if (error) throw new Error(`睡眠紀錄存檔失敗：${error.message}`);
+  refresh();
+}
+
+/** 4-1：記一筆運動。一天可以有好幾筆，所以是 insert 不是 upsert */
+export async function addWorkout(input: Omit<WorkoutRecord, "id">) {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("workouts").insert({
+    user_id: user.id,
+    date: input.date,
+    time: input.time,
+    kind: input.kind,
+    minutes: input.minutes,
+    feeling: input.feeling,
+    calories: input.calories ?? null,
+  });
+  if (error) throw new Error(`運動紀錄存檔失敗：${error.message}`);
+  refresh("/exercise");
+}
+
+export async function removeWorkout(id: string) {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("workouts").delete().eq("id", id).eq("user_id", user.id);
+  if (error) throw new Error(`刪除運動紀錄失敗：${error.message}`);
+  refresh("/exercise");
+}
+
 export async function updateProfile(patch: Partial<Profile>) {
   const { supabase, user } = await requireUser();
   const { error } = await supabase
@@ -148,14 +194,24 @@ export async function updateProfile(patch: Partial<Profile>) {
 /** 供頁面與 API 讀資料：只讀已登入使用者自己的資料（RLS 保證） */
 export async function loadState(): Promise<AppState> {
   const { supabase, user } = await requireUser();
-  const [meals, logs, profile] = await Promise.all([
+  const [meals, logs, profile, workouts] = await Promise.all([
     supabase.from("meals").select("*").order("date", { ascending: false }),
     supabase.from("daily_logs").select("*"),
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("workouts")
+      .select("id, date, time, kind, minutes, feeling, calories")
+      .order("date", { ascending: false }),
   ]);
 
   const failed = meals.error ?? logs.error ?? profile.error;
   if (failed) throw new Error(`讀取資料失敗：${failed.message}`);
+  if (workouts.error) {
+    throw new Error(
+      `讀取運動紀錄失敗：${workouts.error.message}。` +
+        "如果訊息說找不到 workouts 表，請到 Supabase SQL Editor 執行 supabase/migrations/002_exercise_sleep.sql。",
+    );
+  }
   if (!profile.data) {
     throw new Error(
       "找不到這個帳號的個人檔案。請確認 001_init.sql 的 on_auth_user_created trigger 有建立，再重新建一次帳號。",
@@ -165,6 +221,9 @@ export async function loadState(): Promise<AppState> {
   return {
     profile: profileFromRow(profile.data as ProfileRow),
     meals: meals.data as MealRecord[],
-    logs: logs.data as DailyLog[],
+    logs: (logs.data as LogRow[]).map(logFromRow),
+    workouts: (workouts.data as (Omit<WorkoutRecord, "calories"> & { calories: number | null })[]).map(
+      (w) => ({ ...w, calories: w.calories ?? undefined }),
+    ),
   };
 }

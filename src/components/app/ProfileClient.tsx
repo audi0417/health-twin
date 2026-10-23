@@ -9,8 +9,14 @@ import { updateProfile } from "@/lib/actions";
 import { diffProfile } from "@/lib/profile-row";
 import { PageHeader } from "@/components/app/PageHeader";
 
-const GOALS: Profile["goal"][] = ["減脂", "增肌", "維持", "改善作息"];
+const GOALS: Profile["goal"][] = ["減脂", "增肌", "均衡"];
 const GENDERS: Profile["gender"][] = ["女", "男", "其他"];
+const TRAINING_GOALS: Profile["trainingGoal"][] = ["減脂", "增肌", "體能提升"];
+const EXPERIENCES: { value: Profile["experience"]; hint: string }[] = [
+  { value: "新手", hint: "很少運動" },
+  { value: "偶爾", hint: "一週一兩次" },
+  { value: "規律", hint: "一週三次以上" },
+];
 
 type NumKey =
   | "age"
@@ -75,7 +81,7 @@ export function ProfileClient({ profile: initial }: { profile: Profile }) {
       setError("暱稱不能是空的");
       return;
     }
-    const next: Profile = { ...draft, name };
+    const next: Profile = { ...draft, name, bodyNotes: draft.bodyNotes.trim() };
     for (const key of Object.keys(RANGES) as NumKey[]) {
       const [min, max] = RANGES[key];
       const v = Number(nums[key]);
@@ -188,7 +194,7 @@ export function ProfileClient({ profile: initial }: { profile: Profile }) {
       </Section>
 
       <Section step="02" title="你的目標">
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {GOALS.map((g) => (
             <Chip
               key={g}
@@ -228,6 +234,47 @@ export function ProfileClient({ profile: initial }: { profile: Profile }) {
         </div>
         <p className="text-[11px] leading-relaxed text-muted-foreground">
           這些設定是你的 AI 顧問的「 Context」：改一個習慣，下一輪建議就會跟著不一樣。
+        </p>
+      </Section>
+
+      <Section step="04" title="你的運動">
+        <p className="text-[11px] font-medium text-muted-foreground">訓練目標</p>
+        <div className="grid grid-cols-3 gap-2">
+          {TRAINING_GOALS.map((g) => (
+            <Chip
+              key={g}
+              active={draft.trainingGoal === g}
+              disabled={!editing}
+              onClick={() => setDraft((p) => ({ ...p, trainingGoal: g }))}
+            >
+              {g}
+            </Chip>
+          ))}
+        </div>
+        <p className="text-[11px] font-medium text-muted-foreground">運動經驗</p>
+        <div className="grid grid-cols-3 gap-2">
+          {EXPERIENCES.map((x) => (
+            <Chip
+              key={x.value}
+              active={draft.experience === x.value}
+              disabled={!editing}
+              onClick={() => setDraft((p) => ({ ...p, experience: x.value }))}
+            >
+              {x.value}
+              <span className="block text-[10px] font-normal opacity-75">{x.hint}</span>
+            </Chip>
+          ))}
+        </div>
+        <input
+          className="field disabled:opacity-100"
+          placeholder={editing ? "身體要注意的地方（選填），例：膝蓋不好" : "身體注意事項：未填"}
+          maxLength={40}
+          value={draft.bodyNotes}
+          disabled={!editing}
+          onChange={(e) => setDraft((p) => ({ ...p, bodyNotes: e.target.value }))}
+        />
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          AI 教練排菜單時會讀這裡：新手從保守開始，有寫到的部位會避開。
         </p>
       </Section>
 
