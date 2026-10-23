@@ -1,7 +1,7 @@
 # 《智慧健康分身》｜打造專屬 AI 營養／健身／作息顧問
 
 > 這是一門中文線上課的**完整教材包**：一個可以直接跑的 Next.js starter，
-> 加上依 5 章 16 節排好的 Vibe Coding Prompts、八支 AI 功能 prompt、一份 SQL、
+> 加上依 5 章 16 節排好的 Vibe Coding Prompts、九支 AI 功能 prompt、五份 SQL、
 > 以及一份 Debug 對照表。
 >
 > 學員做完這門課，會得到一個**放在自己手機上、資料存在自己 Supabase 專案**的健康顧問 App。
@@ -105,7 +105,7 @@ Supabase 則是必要的：沒登入會被導到 `/login`，沒設定會被導�
 | 4-3 | `docs/4-3_睡眠與精力.md` | 睡眠與精力 | 睡眠時數、品質、精力、截圖給 AI 讀 |
 | 4-4 | `docs/4-4_每日每週回顧.md` | 回顧 | 三領域一起看、資料紀律、不腦補 |
 
-### 八支 AI 功能 prompt（純文字版，不用 clone 也能讀）
+### 九支 AI 功能 prompt（純文字版，不用 clone 也能讀）
 
 | # | 文件 | prompt 原始碼 | 教學重點 |
 |---|---|---|---|
@@ -117,6 +117,7 @@ Supabase 則是必要的：沒登入會被導到 `/login`，沒設定會被導�
 | 06 | `docs/prompts/06-睡眠與作息.md` | `src/lib/prompts/sleep.ts` | **schema 本身就是安全措施** |
 | 07 | `docs/prompts/07-飲食問答.md` | `src/lib/prompts/nutrition-qna.ts` | 給具體選項，不說教 |
 | 08 | `docs/prompts/08-健康分身總覽.md` | `src/lib/prompts/twin-overview.ts` | 三領域整合成**一個行動** |
+| 09 | `docs/prompts/09-截圖讀取.md` | `src/lib/prompts/screenshot.ts` | **抄寫不是判斷**：看不到就留空 |
 
 ### 其他
 
@@ -151,7 +152,7 @@ src/
 ├─ lib/
 │  ├─ ai.ts              # AI 模型設定（Demo 只接 Google）
 │  ├─ schemas/           # zod schemas＝AI 輸出合約＝表單形狀
-│  ├─ prompts/           # 八支 system prompt
+│  ├─ prompts/           # 九支 system prompt（截圖讀取分運動、睡眠兩段）
 │  ├─ supabase/          # SSR clients（server / browser / proxy）
 │  ├─ actions.ts         # Server Actions（寫資料 + revalidate）
 │  ├─ suggestions.ts     # 規則引擎（無 AI 時的 fallback）
