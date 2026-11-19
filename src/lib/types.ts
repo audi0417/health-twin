@@ -25,6 +25,11 @@ export interface DailyLog {
   water: number; // ml
   steps: number;
   sleep: number; // hours
+  // 4-3 睡眠細節（003_sleep.sql）。undefined 代表沒記
+  bedTime?: string; // HH:MM
+  wakeTime?: string; // HH:MM
+  sleepQuality?: number; // 1-5
+  energy?: number; // 1-5
 }
 
 export type ExerciseKind = "走路" | "跑步" | "重訓" | "瑜伽" | "其他";

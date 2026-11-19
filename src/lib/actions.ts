@@ -7,6 +7,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { dateKey } from "@/lib/date";
 import { addToLog, type LogDelta } from "@/lib/daily-log";
 import { validateWorkout, type WorkoutInput } from "@/lib/exercise";
+import { logFromRow, type DailyLogRow } from "@/lib/sleep";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { profileFromRow, profilePatchToRow, type ProfileRow } from "@/lib/profile-row";
@@ -136,6 +137,30 @@ export async function addLogEntry(date: string, delta: LogDelta) {
   await upsertLog(addToLog((data as DailyLog | null) ?? undefined, date, delta));
 }
 
+export type SleepEntry = Pick<DailyLog, "sleep" | "bedTime" | "wakeTime" | "sleepQuality" | "energy">;
+
+/**
+ * 存一晚的睡眠（4-3）。只寫睡眠相關欄位，同一天的飲水、步數不會被蓋掉。
+ */
+export async function saveSleep(date: string, entry: SleepEntry) {
+  if (!(entry.sleep >= 0 && entry.sleep <= 16)) throw new Error("睡眠時數要在 0～16 之間");
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("daily_logs").upsert(
+    {
+      user_id: user.id,
+      date,
+      sleep: entry.sleep,
+      bed_time: entry.bedTime ?? null,
+      wake_time: entry.wakeTime ?? null,
+      sleep_quality: entry.sleepQuality ?? null,
+      energy: entry.energy ?? null,
+    },
+    { onConflict: "user_id,date" },
+  );
+  if (error) throw new Error(`睡眠紀錄存檔失敗：${error.message}`);
+  refresh();
+}
+
 /**
  * 記一筆運動（4-1）。步數同時累加到當天的 daily_logs，
  * 首頁的「今天走了幾步」才不會因為改用運動紀錄而斷掉。
@@ -187,7 +212,7 @@ export async function loadState(): Promise<AppState> {
   return {
     profile: profileFromRow(profile.data as ProfileRow),
     meals: meals.data as MealRecord[],
-    logs: logs.data as DailyLog[],
+    logs: (logs.data as DailyLogRow[]).map(logFromRow),
     exercises: exerciseMissing ? [] : (exercises.data as ExerciseLog[]),
   };
 }

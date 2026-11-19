@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Plus, Trash2, X, Droplets, Footprints, Moon } from "lucide-react";
+import { Plus, Trash2, X, Droplets, Footprints } from "lucide-react";
 import type { AppState, MealType } from "@/lib/types";
 import { dateKey } from "@/lib/date";
 import { addMeal, removeMeal, upsertLog } from "@/lib/actions";
 import { PageHeader } from "@/components/app/PageHeader";
 import { UploadSheet } from "@/components/app/UploadSheet";
+import { SleepForm } from "@/components/app/SleepForm";
+import { SleepAdviceCard } from "@/components/app/SleepAdviceCard";
 
 /**
  * 紀錄頁（Client Component）
@@ -48,11 +50,11 @@ export function RecordsClient({ state, defaultOpen = false }: { state: AppState;
         }
       />
 
-      {/* 今日生活紀錄：飲水／步數／睡眠，三格直接改數字 */}
+      {/* 今日生活紀錄：飲水／步數直接改數字；睡眠在下面的獨立區塊 */}
       <section className="animate-rise px-5">
         <div className="card-surface p-4">
           <p className="text-xs font-semibold text-muted-foreground">今日生活紀錄</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <LogField
               icon={<Droplets className="size-3.5 text-water" />}
               label="飲水 ml"
@@ -71,17 +73,13 @@ export function RecordsClient({ state, defaultOpen = false }: { state: AppState;
                 startTransition(() => void upsertLog({ ...todayLog, steps: v }))
               }
             />
-            <LogField
-              icon={<Moon className="size-3.5 text-primary" />}
-              label="睡眠 hr"
-              value={todayLog.sleep}
-              step={0.5}
-              onChange={(v) =>
-                startTransition(() => void upsertLog({ ...todayLog, sleep: v }))
-              }
-            />
           </div>
         </div>
+      </section>
+
+      <section className="animate-rise mt-4 space-y-4 px-5">
+        <SleepForm key={todayLog.date} log={todayLog} />
+        <SleepAdviceCard />
       </section>
 
       {/* 餐點列表：依日期分組 */}
