@@ -26,74 +26,79 @@ export function BarChart({
   color,
   rows,
   target,
+  targetLabel = "目標",
+  average,
+  change,
+  digits = 0,
 }: {
   title: string;
   unit: string;
   color: string;
-  rows: { label: string; value: number; today: boolean }[];
-  target: number;
+  /** value 是 null 代表那天沒記：留白，不畫成 0 */
+  rows: { label: string; value: number | null; today: boolean }[];
+  target?: number;
+  targetLabel?: string;
+  average: number | null;
+  /** 跟上一段期間比的百分比；null 代表沒得比 */
+  change: number | null;
+  digits?: number;
 }) {
-  const max = Math.max(target, ...rows.map((r) => r.value)) * 1.1;
-  const targetPct = (target / max) * 100;
+  const max = Math.max(target ?? 0, ...rows.map((r) => r.value ?? 0), 1) * 1.1;
+  // 30／90 天的柱子很密：間距縮小，標籤每隔幾根才放一個
+  const dense = rows.length > 7;
+  const labelEvery = Math.ceil(rows.length / 7);
+  const fmt = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: digits });
 
   return (
     <section className="animate-rise mt-4 px-5">
       <div className="card-surface p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-baseline justify-between">
           <p className="text-xs font-semibold text-muted-foreground">{title}</p>
-          <p className="text-[10px] text-step">
-            目標 {target.toLocaleString()} {unit}
+          <p className="font-display text-sm font-semibold">
+            {average === null ? "沒有資料" : `平均 ${fmt(average)} ${unit}`}
+            {change !== null && (
+              <small className={`ml-1.5 text-[10px] ${change >= 0 ? "text-sage" : "text-clay"}`}>
+                {change >= 0 ? "▲" : "▼"} {Math.abs(change)}%
+              </small>
+            )}
           </p>
         </div>
-        <div className="relative mt-3 h-28">
-          <div
-            className="absolute inset-x-0 border-t border-dashed border-step/60"
-            style={{ bottom: `${targetPct}%` }}
-          />
-          <div className="flex h-full items-end gap-2">
+        <p className="mt-0.5 text-right text-[10px] text-step">
+          {target ? `${targetLabel} ${fmt(target)} ${unit}・` : ""}
+          {change === null ? "上一段沒有資料可比" : "跟上一段期間比"}
+        </p>
+        <div className="relative mt-2 h-28">
+          {target ? (
+            <div
+              className="absolute inset-x-0 border-t border-dashed border-step/60"
+              style={{ bottom: `${(target / max) * 100}%` }}
+            />
+          ) : null}
+          <div className={`flex h-full items-end ${dense ? "gap-px" : "gap-2"}`}>
             {rows.map((r, i) => (
               <div key={i} className="flex h-full flex-1 flex-col justify-end">
-                <div
-                  className={`w-full rounded-t-md ${color} ${r.today ? "" : "opacity-55"} transition-all duration-700`}
-                  style={{ height: `${Math.max(2, (r.value / max) * 100)}%` }}
-                  title={`${r.value.toLocaleString()} ${unit}`}
-                />
+                {r.value !== null && (
+                  <div
+                    className={`w-full ${dense ? "rounded-t-sm" : "rounded-t-md"} ${color} ${r.today ? "" : "opacity-55"} transition-all duration-700`}
+                    style={{ height: `${Math.max(2, (r.value / max) * 100)}%` }}
+                    title={`${fmt(r.value)} ${unit}`}
+                  />
+                )}
               </div>
             ))}
           </div>
         </div>
-        <div className="mt-1.5 flex gap-2">
+        <div className={`mt-1.5 flex ${dense ? "gap-px" : "gap-2"}`}>
           {rows.map((r, i) => (
             <span
               key={i}
-              className={`flex-1 text-center text-[10px] ${r.today ? "font-semibold text-primary" : "text-muted-foreground"}`}
+              className={`flex-1 overflow-visible whitespace-nowrap text-center text-[10px] ${r.today ? "font-semibold text-primary" : "text-muted-foreground"}`}
             >
-              {r.label}
+              {(rows.length - 1 - i) % labelEvery === 0 ? r.label : ""}
             </span>
           ))}
         </div>
       </div>
     </section>
-  );
-}
-
-export function SleepRow({ rows }: { rows: { label: string; hours: number }[] }) {
-  return (
-    <div className="mt-3 flex items-end gap-1.5">
-      {rows.map((r, i) => (
-        <div key={i} className="flex flex-1 flex-col items-center gap-1">
-          <span className="text-[10px] text-muted-foreground">
-            {r.hours ? r.hours.toFixed(1) : "–"}
-          </span>
-          <div className="h-1.5 w-full rounded-full bg-muted">
-            <div
-              className="h-1.5 rounded-full bg-primary"
-              style={{ width: `${Math.min(100, (r.hours / 9) * 100)}%` }}
-            />
-          </div>
-          <span className="text-[10px] text-muted-foreground">{r.label}</span>
-        </div>
-      ))}
-    </div>
   );
 }

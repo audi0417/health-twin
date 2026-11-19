@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/app/PageHeader";
-import { BarChart, Kpi, SleepRow } from "@/components/app/Charts";
+import { BarChart, Kpi } from "@/components/app/Charts";
 import { ReviewCard } from "@/components/app/ReviewCard";
+import { TwinOverviewCard } from "@/components/app/TwinOverviewCard";
 import { loadState } from "@/lib/actions";
-import { dateKey, lastNDays, weekdayZh } from "@/lib/date";
-import { dayTotals } from "@/lib/suggestions";
+import { dateKey, shortDate, weekdayZh } from "@/lib/date";
+import { RANGES, comparePeriods, periodDays, recordedAverage, trendSeries, type Metric, type Range } from "@/lib/trend";
 
 /**
  * 數據頁（Server Component）
@@ -11,16 +13,33 @@ import { dayTotals } from "@/lib/suggestions";
  * 【教學重點】圖表全部用純 CSS 畫（div 寬度/高度 = 數值比例），
  * 不用 chart.js / recharts —— 這些長條圖本質就是「一排 div」，
  * 自己畫一次，學員才知道資料怎麼變成視覺。
+ *
+ * 7／30／90 天切換放在網址（?range=30），頁面仍是 Server Component，
+ * 分享網址或重新整理都停在同一段期間。
  */
-export default async function Page() {
-  const state = await loadState();
+export default async function Page({ searchParams }: PageProps<"/stats">) {
+  const [state, { range: rangeParam }] = await Promise.all([loadState(), searchParams]);
+  const range: Range = RANGES.find((r) => String(r) === rangeParam) ?? 7;
   const { profile } = state;
-  const days = lastNDays(7);
-  const rows = days.map((d) => ({ date: d, ...dayTotals(state, d) }));
+  const { current, previous } = periodDays(range);
   const today = dateKey();
 
-  const avg = (k: "calories" | "protein" | "water" | "steps" | "sleep") =>
-    rows.reduce((a, r) => a + r[k], 0) / rows.length;
+  const chart = (metric: Metric) => {
+    const values = trendSeries(state, current, metric);
+    const average = recordedAverage(values);
+    return {
+      rows: current.map((d, i) => ({
+        label: range === 7 ? weekdayZh(d) : shortDate(d),
+        value: values[i],
+        today: d === today,
+      })),
+      average,
+      change: comparePeriods(average, recordedAverage(trendSeries(state, previous, metric))),
+    };
+  };
+
+  const calories = chart("calories");
+  const protein = chart("protein");
 
   // BMI 只當參考指標，不在課堂上做任何診斷
   // 新帳號還沒填身高體重時不算，避免顯示 NaN / Infinity
@@ -33,87 +52,67 @@ export default async function Page() {
 
   return (
     <div className="flex flex-1 flex-col pb-6">
-      <PageHeader eyebrow="Last 7 days" title={<span>你的數據</span>} />
+      <PageHeader eyebrow={`Last ${range} days`} title={<span>你的數據</span>} />
+
+      <TwinOverviewCard />
 
       {/* AI 回顧：骨架秒開，背景 fetch /api/review。
           沒設 AI Key 時顯示提示，下面的圖表完全不受影響。 */}
       <ReviewCard range="daily" />
 
-      <section className="animate-rise grid grid-cols-3 gap-2 px-5">
+      <nav className="animate-rise mt-4 grid grid-cols-3 gap-2 px-5" aria-label="期間">
+        {RANGES.map((r) => (
+          <Link
+            key={r}
+            href={`/stats?range=${r}`}
+            aria-current={r === range ? "page" : undefined}
+            className={
+              r === range
+                ? "rounded-xl bg-primary py-2 text-center text-xs font-semibold text-primary-foreground"
+                : "rounded-xl bg-card py-2 text-center text-xs font-medium text-muted-foreground ring-1 ring-black/5"
+            }
+          >
+            {r} 天
+          </Link>
+        ))}
+      </nav>
+
+      <section className="animate-rise mt-4 grid grid-cols-3 gap-2 px-5">
         <Kpi
           label="平均大卡"
-          value={Math.round(avg("calories")).toLocaleString()}
+          value={calories.average === null ? "—" : Math.round(calories.average).toLocaleString()}
           sub={`目標 ${profile.calorieTarget.toLocaleString()}`}
         />
         <Kpi
           label="平均蛋白質"
-          value={`${Math.round(avg("protein"))}g`}
+          value={protein.average === null ? "—" : `${Math.round(protein.average)}g`}
           sub={`目標 ${profile.proteinTarget}g`}
         />
         <Kpi label="BMI" value={bmi === null ? "—" : bmi.toFixed(1)} sub={bmiLabel} />
       </section>
 
+      <BarChart title="熱量攝取" unit="大卡" color="bg-sage" target={profile.calorieTarget} {...calories} />
+      <BarChart title="蛋白質" unit="g" color="bg-stat" target={profile.proteinTarget} {...protein} />
+      <BarChart title="飲水" unit="ml" color="bg-water" target={profile.waterTarget} {...chart("water")} />
+      <BarChart title="步數" unit="步" color="bg-clay" target={profile.stepTarget} {...chart("steps")} />
       <BarChart
-        title="熱量攝取"
-        unit="大卡"
+        title="運動"
+        unit="分鐘"
         color="bg-sage"
-        rows={rows.map((r) => ({
-          label: weekdayZh(r.date),
-          value: r.calories,
-          today: r.date === today,
-        }))}
-        target={profile.calorieTarget}
+        target={profile.sessionMinutes || undefined}
+        targetLabel="每次目標"
+        {...chart("exercise")}
       />
+      {/* 睡眠沒有個人目標欄位，用睡眠說明書裡成年人 7 小時的基準 */}
       <BarChart
-        title="蛋白質"
-        unit="g"
-        color="bg-stat"
-        rows={rows.map((r) => ({
-          label: weekdayZh(r.date),
-          value: r.protein,
-          today: r.date === today,
-        }))}
-        target={profile.proteinTarget}
+        title="睡眠"
+        unit="小時"
+        color="bg-primary"
+        target={7}
+        targetLabel="建議"
+        digits={1}
+        {...chart("sleep")}
       />
-      <BarChart
-        title="飲水"
-        unit="ml"
-        color="bg-water"
-        rows={rows.map((r) => ({
-          label: weekdayZh(r.date),
-          value: r.water,
-          today: r.date === today,
-        }))}
-        target={profile.waterTarget}
-      />
-      <BarChart
-        title="步數"
-        unit="步"
-        color="bg-clay"
-        rows={rows.map((r) => ({
-          label: weekdayZh(r.date),
-          value: r.steps,
-          today: r.date === today,
-        }))}
-        target={profile.stepTarget}
-      />
-
-      <section className="animate-rise mt-4 px-5">
-        <div className="card-surface p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-muted-foreground">睡眠</p>
-            <p className="font-display text-sm font-semibold">
-              平均 {avg("sleep").toFixed(1)} 小時
-            </p>
-          </div>
-          <SleepRow
-            rows={rows.map((r) => ({
-              label: weekdayZh(r.date),
-              hours: r.sleep,
-            }))}
-          />
-        </div>
-      </section>
     </div>
   );
 }
