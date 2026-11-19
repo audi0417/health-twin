@@ -19,6 +19,9 @@ create table if not exists public.exercise_logs (
 
 alter table public.exercise_logs enable row level security;
 
+-- 大門：新表要明確開放給登入後的使用者（同 001 的說明）
+grant select, insert, update, delete on public.exercise_logs to authenticated;
+
 drop policy if exists "own exercise (select)" on public.exercise_logs;
 drop policy if exists "own exercise (insert)" on public.exercise_logs;
 drop policy if exists "own exercise (update)" on public.exercise_logs;

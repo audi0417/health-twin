@@ -18,10 +18,15 @@ export async function GET() {
   }
 
   const supabase = createClient(getSupabaseUrl()!, getSupabasePublicKey()!);
-  const { error } = await supabase.from("profiles").select("id", { count: "exact", head: true });
+  const { error, status } = await supabase
+    .from("profiles")
+    .select("id", { count: "exact", head: true });
 
   if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    // 只數筆數的查詢沒有回應內容，權限不足時 message 是空的，只剩狀態碼
+    const message =
+      error.message || `查詢失敗（HTTP ${status}），常見原因是 profiles 沒有 GRANT 給 anon`;
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
   return NextResponse.json({ ok: true, at: new Date().toISOString() });
 }

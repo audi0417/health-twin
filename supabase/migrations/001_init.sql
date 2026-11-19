@@ -70,29 +70,48 @@ alter table public.profiles   enable row level security;
 alter table public.meals      enable row level security;
 alter table public.daily_logs enable row level security;
 
+-- 大門（GRANT）：2026 年 5 月起，Supabase 新專案不會自動把新表開放給 App，
+--  沒有這幾行，App 會出現 permission denied（42501）。
+--  只開給登入後的使用者；能看到哪幾列，還是由下面的 RLS 決定。
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.meals to authenticated;
+grant select, insert, update on public.daily_logs to authenticated;
+-- 防休眠排程（/api/keepalive）沒登入，只數 profiles 的筆數；RLS 讓它永遠看到 0 筆
+grant select on public.profiles to anon;
+
 -- profiles：只能存取自己
+drop policy if exists "own profile (select)" on public.profiles;
 create policy "own profile (select)" on public.profiles
   for select using (auth.uid() = id);
+drop policy if exists "own profile (upsert)" on public.profiles;
 create policy "own profile (upsert)" on public.profiles
   for insert with check (auth.uid() = id);
+drop policy if exists "own profile (update)" on public.profiles;
 create policy "own profile (update)" on public.profiles
   for update using (auth.uid() = id);
 
 -- meals：只能存取自己
+drop policy if exists "own meals (select)" on public.meals;
 create policy "own meals (select)" on public.meals
   for select using (auth.uid() = user_id);
+drop policy if exists "own meals (insert)" on public.meals;
 create policy "own meals (insert)" on public.meals
   for insert with check (auth.uid() = user_id);
+drop policy if exists "own meals (update)" on public.meals;
 create policy "own meals (update)" on public.meals
   for update using (auth.uid() = user_id);
+drop policy if exists "own meals (delete)" on public.meals;
 create policy "own meals (delete)" on public.meals
   for delete using (auth.uid() = user_id);
 
 -- daily_logs：只能存取自己
+drop policy if exists "own logs (select)" on public.daily_logs;
 create policy "own logs (select)" on public.daily_logs
   for select using (auth.uid() = user_id);
+drop policy if exists "own logs (upsert)" on public.daily_logs;
 create policy "own logs (upsert)" on public.daily_logs
   for insert with check (auth.uid() = user_id);
+drop policy if exists "own logs (update)" on public.daily_logs;
 create policy "own logs (update)" on public.daily_logs
   for update using (auth.uid() = user_id);
 
@@ -114,16 +133,19 @@ values ('meal-photos', 'meal-photos', true)
 on conflict (id) do nothing;
 
 -- 只有自己能上傳到自己的資料夾
+drop policy if exists "own photos (upload)" on storage.objects;
 create policy "own photos (upload)" on storage.objects
   for insert to authenticated
   with check (bucket_id = 'meal-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- 只有自己能列出自己的檔案（不然別人可以列舉你的資料夾）
+drop policy if exists "own photos (list)" on storage.objects;
 create policy "own photos (list)" on storage.objects
   for select to authenticated
   using (bucket_id = 'meal-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- 只有自己能刪自己的照片
+drop policy if exists "own photos (delete)" on storage.objects;
 create policy "own photos (delete)" on storage.objects
   for delete to authenticated
   using (bucket_id = 'meal-photos' and (storage.foldername(name))[1] = auth.uid()::text);
