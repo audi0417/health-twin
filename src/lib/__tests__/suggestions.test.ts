@@ -21,6 +21,10 @@ describe("dayTotals", () => {
     expect(empty.protein).toBe(0);
     expect(empty.meals).toHaveLength(0);
   });
+
+  it("運動分鐘數也算進當天：回顧才看得到運動，不是只有步數", () => {
+    expect(dayTotals(seedState(), dateKey()).exercise).toBe(25);
+  });
 });
 
 describe("buildSuggestions", () => {

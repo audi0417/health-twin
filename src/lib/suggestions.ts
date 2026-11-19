@@ -1,5 +1,6 @@
 import type { AppState } from "@/lib/types";
 import { dateKey, lastNDays } from "@/lib/date";
+import { exerciseMinutesOn } from "@/lib/exercise";
 
 /**
  * 資料 → 目標 → 習慣 → 歷史 → 建議 的「推導」工具
@@ -21,6 +22,9 @@ export const dayTotals = (s: AppState, date: string) => {
     water: log?.water ?? 0,
     steps: log?.steps ?? 0,
     sleep: log?.sleep ?? 0,
+    exercise: exerciseMinutesOn(s.exercises, date),
+    sleepQuality: log?.sleepQuality,
+    energy: log?.energy,
     meals,
   };
 };

@@ -26,8 +26,12 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /** 把某一天的紀錄壓成給模型看的一行 */
-function dayLine(d: { date: string; calories: number; protein: number; water: number; steps: number; sleep: number }) {
-  return `${shortDate(d.date)}：熱量 ${d.calories} 大卡 / 蛋白質 ${d.protein} g / 飲水 ${d.water} ml / 步數 ${d.steps} / 睡眠 ${d.sleep} 小時`;
+function dayLine(d: ReturnType<typeof dayTotals> & { date: string }) {
+  const sleepDetail = [
+    d.sleepQuality ? `品質 ${d.sleepQuality}/5` : "",
+    d.energy ? `白天精神 ${d.energy}/5` : "",
+  ].filter(Boolean);
+  return `${shortDate(d.date)}：熱量 ${d.calories} 大卡 / 蛋白質 ${d.protein} g / 飲水 ${d.water} ml / 步數 ${d.steps} / 運動 ${d.exercise} 分鐘 / 睡眠 ${d.sleep} 小時${sleepDetail.length ? `（${sleepDetail.join("，")}）` : ""}`;
 }
 
 /** 組【資料】段落。數字以外的欄位（email、id）一律不送給模型 */
@@ -35,7 +39,7 @@ function buildDataContext(state: AppState, range: "daily" | "weekly") {
   const today = dateKey();
   const todayTotals = dayTotals(state, today);
   const week = lastNDays(7).map((d) => ({ date: d, ...dayTotals(state, d) }));
-  const loggedDays = week.filter((d) => d.meals.length > 0 || d.sleep > 0).length;
+  const loggedDays = week.filter((d) => d.meals.length > 0 || d.sleep > 0 || d.exercise > 0).length;
 
   const lines = [
     buildProfileContext(state.profile),
