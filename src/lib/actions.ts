@@ -137,7 +137,10 @@ export async function addLogEntry(date: string, delta: LogDelta) {
   await upsertLog(addToLog((data as DailyLog | null) ?? undefined, date, delta));
 }
 
-export type SleepEntry = Pick<DailyLog, "sleep" | "bedTime" | "wakeTime" | "sleepQuality" | "energy">;
+export type SleepEntry = Pick<
+  DailyLog,
+  "sleep" | "bedTime" | "wakeTime" | "sleepQuality" | "energy"
+>;
 
 /**
  * 存一晚的睡眠（4-3）。只寫睡眠相關欄位，同一天的飲水、步數不會被蓋掉。
@@ -201,7 +204,8 @@ export async function loadState(): Promise<AppState> {
 
   // 沒跑 002 只代表還沒有運動紀錄，其他頁面照常可用；其他錯誤（例如 RLS）照樣報出來
   const exerciseMissing = exercises.error && MISSING_TABLE.has(exercises.error.code);
-  const failed = meals.error ?? logs.error ?? profile.error ?? (exerciseMissing ? null : exercises.error);
+  const failed =
+    meals.error ?? logs.error ?? profile.error ?? (exerciseMissing ? null : exercises.error);
   if (failed) throw new Error(`讀取資料失敗：${failed.message}`);
   if (!profile.data) {
     throw new Error(

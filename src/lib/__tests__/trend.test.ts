@@ -8,7 +8,11 @@ describe("periodDays", () => {
   it("這段期間是最近 n 天，上一段是再往前的 n 天，兩段不重疊", () => {
     const { current, previous } = periodDays(7);
     expect([current.length, previous.length, current[6], previous[6], previous[0]]).toEqual([
-      7, 7, dateKey(), daysAgoKey(7), daysAgoKey(13),
+      7,
+      7,
+      dateKey(),
+      daysAgoKey(7),
+      daysAgoKey(13),
     ]);
   });
 });

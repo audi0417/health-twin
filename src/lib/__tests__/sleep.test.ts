@@ -20,10 +20,21 @@ describe("sleepHours", () => {
 describe("logFromRow", () => {
   it("資料庫的 time 欄位（23:20:00）轉成 HH:MM，星等轉成 camelCase", () => {
     const log = logFromRow({
-      date: "2026-11-19", water: 1500, steps: 6000, sleep: 7,
-      bed_time: "23:20:00", wake_time: "06:50:00", sleep_quality: 4, energy: 3,
+      date: "2026-11-19",
+      water: 1500,
+      steps: 6000,
+      sleep: 7,
+      bed_time: "23:20:00",
+      wake_time: "06:50:00",
+      sleep_quality: 4,
+      energy: 3,
     });
-    expect([log.bedTime, log.wakeTime, log.sleepQuality, log.energy]).toEqual(["23:20", "06:50", 4, 3]);
+    expect([log.bedTime, log.wakeTime, log.sleepQuality, log.energy]).toEqual([
+      "23:20",
+      "06:50",
+      4,
+      3,
+    ]);
   });
 
   it("還沒跑 003 的資料庫沒有這些欄位：當成未填，不讓頁面壞掉", () => {
@@ -38,7 +49,15 @@ describe("logFromRow", () => {
 
 describe("sleepContextLines", () => {
   const logs: DailyLog[] = [
-    { date: "2026-11-18", water: 0, steps: 0, sleep: 6.5, bedTime: "00:30", wakeTime: "07:00", sleepQuality: 2 },
+    {
+      date: "2026-11-18",
+      water: 0,
+      steps: 0,
+      sleep: 6.5,
+      bedTime: "00:30",
+      wakeTime: "07:00",
+      sleepQuality: 2,
+    },
     { date: "2026-11-17", water: 1200, steps: 3000, sleep: 0 },
   ];
 

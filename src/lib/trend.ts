@@ -15,7 +15,8 @@ export type Metric = "calories" | "protein" | "water" | "steps" | "exercise" | "
 
 /** 由舊到新：current 是最近 n 天（含今天），previous 是再往前的 n 天 */
 export function periodDays(n: number) {
-  const span = (offset: number) => Array.from({ length: n }, (_, i) => daysAgoKey(offset + n - 1 - i));
+  const span = (offset: number) =>
+    Array.from({ length: n }, (_, i) => daysAgoKey(offset + n - 1 - i));
   return { current: span(0), previous: span(n) };
 }
 

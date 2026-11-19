@@ -13,7 +13,13 @@ import { ScreenshotReader } from "@/components/app/ScreenshotReader";
  * 運動紀錄表單（4-1）：截圖讓 AI 讀，或自己選種類、填分鐘。
  * 拍照頁與紀錄頁的「上傳」sheet 共用。
  */
-export function ExerciseForm({ withDate = false, onSaved }: { withDate?: boolean; onSaved: () => void }) {
+export function ExerciseForm({
+  withDate = false,
+  onSaved,
+}: {
+  withDate?: boolean;
+  onSaved: () => void;
+}) {
   const [kind, setKind] = useState<ExerciseKind>("走路");
   const [minutes, setMinutes] = useState("");
   const [steps, setSteps] = useState("");
@@ -64,7 +70,9 @@ export function ExerciseForm({ withDate = false, onSaved }: { withDate?: boolean
         value={value}
         onChange={(e) => set(e.target.value)}
       />
-      <span className="pointer-events-none absolute bottom-3 right-3 text-xs text-muted-foreground">{unit}</span>
+      <span className="pointer-events-none absolute bottom-3 right-3 text-xs text-muted-foreground">
+        {unit}
+      </span>
     </label>
   );
 
@@ -96,13 +104,23 @@ export function ExerciseForm({ withDate = false, onSaved }: { withDate?: boolean
         {num("消耗", calories, setCalories, "大卡")}
       </div>
       {withDate && (
-        <input className="field" type="date" value={date} max={dateKey()} onChange={(e) => setDate(e.target.value)} />
+        <input
+          className="field"
+          type="date"
+          value={date}
+          max={dateKey()}
+          onChange={(e) => setDate(e.target.value)}
+        />
       )}
       <p className="text-[11px] leading-relaxed text-muted-foreground">
         {problem ?? "步數會一起加到當天的總步數。"}
       </p>
       {error && <p className="text-[11px] text-clay">{error}</p>}
-      <button onClick={() => void submit()} disabled={!!problem || busy} className="btn-primary w-full">
+      <button
+        onClick={() => void submit()}
+        disabled={!!problem || busy}
+        className="btn-primary w-full"
+      >
         {busy ? "儲存中…" : "記下這次運動"}
       </button>
     </div>

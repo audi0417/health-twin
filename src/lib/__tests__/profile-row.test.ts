@@ -80,16 +80,35 @@ describe("diffProfile", () => {
 
 describe("訓練目標欄位（002_exercise.sql）", () => {
   it("snake_case 的訓練目標要讀進 camelCase，AI 排菜單才看得到", () => {
-    const p = profileFromRow({ ...fullRow, training_goal: "增肌", experience: "偶爾運動", weekly_days: 3, session_minutes: 40 });
-    expect([p.trainingGoal, p.experience, p.weeklyDays, p.sessionMinutes]).toEqual(["增肌", "偶爾運動", 3, 40]);
+    const p = profileFromRow({
+      ...fullRow,
+      training_goal: "增肌",
+      experience: "偶爾運動",
+      weekly_days: 3,
+      session_minutes: 40,
+    });
+    expect([p.trainingGoal, p.experience, p.weeklyDays, p.sessionMinutes]).toEqual([
+      "增肌",
+      "偶爾運動",
+      3,
+      40,
+    ]);
   });
 
   it("還沒跑 002 的資料庫沒有這些欄位：當成未填，不讓頁面壞掉", () => {
     const p = profileFromRow(fullRow);
-    expect([p.trainingGoal, p.experience, p.weeklyDays, p.sessionMinutes]).toEqual([undefined, undefined, 0, 0]);
+    expect([p.trainingGoal, p.experience, p.weeklyDays, p.sessionMinutes]).toEqual([
+      undefined,
+      undefined,
+      0,
+      0,
+    ]);
   });
 
   it("存檔時寫回資料庫的 snake_case 欄位名稱", () => {
-    expect(profilePatchToRow({ trainingGoal: "體能提升", weeklyDays: 4 })).toEqual({ training_goal: "體能提升", weekly_days: 4 });
+    expect(profilePatchToRow({ trainingGoal: "體能提升", weeklyDays: 4 })).toEqual({
+      training_goal: "體能提升",
+      weekly_days: 4,
+    });
   });
 });

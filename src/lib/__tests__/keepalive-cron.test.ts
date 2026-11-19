@@ -18,6 +18,10 @@ describe("防休眠排程", () => {
 
   it("一天只跑一次（固定分、時），符合 Vercel Hobby 限制", () => {
     const [minute, hour, dom] = cron.schedule.split(" ");
-    expect([minute, hour, dom]).toEqual([expect.stringMatching(/^\d+$/), expect.stringMatching(/^\d+$/), "*"]);
+    expect([minute, hour, dom]).toEqual([
+      expect.stringMatching(/^\d+$/),
+      expect.stringMatching(/^\d+$/),
+      "*",
+    ]);
   });
 });

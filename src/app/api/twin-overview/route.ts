@@ -21,7 +21,9 @@ export async function GET() {
   const state = await loadState();
   const days = lastNDays(7);
   const week = days.map((d) => ({ date: d, ...dayTotals(state, d) }));
-  const recorded = week.filter((d) => d.meals.length > 0 || d.sleep > 0 || d.exercise > 0 || d.water > 0);
+  const recorded = week.filter(
+    (d) => d.meals.length > 0 || d.sleep > 0 || d.exercise > 0 || d.water > 0,
+  );
   if (recorded.length === 0) return NextResponse.json({ empty: true });
 
   const workouts = state.exercises
@@ -43,7 +45,12 @@ export async function GET() {
   ].join("\n");
 
   try {
-    const { object } = await generateObject({ model: getModel(), schema: TwinOverviewSchema, system: TWIN_OVERVIEW_SYSTEM, prompt });
+    const { object } = await generateObject({
+      model: getModel(),
+      schema: TwinOverviewSchema,
+      system: TWIN_OVERVIEW_SYSTEM,
+      prompt,
+    });
     return NextResponse.json(object);
   } catch (err) {
     if (err instanceof MissingAiKeyError) {

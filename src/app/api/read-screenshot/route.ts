@@ -18,7 +18,11 @@ export const maxDuration = 60;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 const KINDS = {
-  workout: { schema: WorkoutReadSchema, system: READ_WORKOUT_SYSTEM, ask: "請讀出這張運動截圖的數字。" },
+  workout: {
+    schema: WorkoutReadSchema,
+    system: READ_WORKOUT_SYSTEM,
+    ask: "請讀出這張運動截圖的數字。",
+  },
   sleep: { schema: SleepReadSchema, system: READ_SLEEP_SYSTEM, ask: "請讀出這張睡眠截圖的數字。" },
 } as const;
 
@@ -47,7 +51,15 @@ export async function POST(request: Request) {
       model: getModel(),
       schema,
       system,
-      messages: [{ role: "user", content: [{ type: "text", text: ask }, { type: "image", image }] }],
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: ask },
+            { type: "image", image },
+          ],
+        },
+      ],
     });
     return NextResponse.json(object);
   } catch (err) {

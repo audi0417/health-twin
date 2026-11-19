@@ -36,14 +36,25 @@ export function ScreenshotReader<T extends { unreadable: string[] }>({
     if (!image || busy) return;
     setBusy(true);
     try {
-      const res = await fetch("/api/read-screenshot", { method: "POST", body: JSON.stringify({ image, kind }) });
+      const res = await fetch("/api/read-screenshot", {
+        method: "POST",
+        body: JSON.stringify({ image, kind }),
+      });
       const data = (await res.json()) as T & { error?: string; needsKey?: boolean };
       if (!res.ok) {
-        setMessage(data.needsKey ? "還沒設定 AI 金鑰，請先手動填寫。" : (data.error ?? "AI 讀取失敗，請先手動填寫。"));
+        setMessage(
+          data.needsKey
+            ? "還沒設定 AI 金鑰，請先手動填寫。"
+            : (data.error ?? "AI 讀取失敗，請先手動填寫。"),
+        );
         return;
       }
       onRead(data);
-      setMessage(data.unreadable.length ? `讀不到：${data.unreadable.join("、")}，請自己補上` : "AI 已預填，請確認數字。");
+      setMessage(
+        data.unreadable.length
+          ? `讀不到：${data.unreadable.join("、")}，請自己補上`
+          : "AI 已預填，請確認數字。",
+      );
     } catch {
       setMessage("AI 暫時不可用，請先手動填寫。");
     } finally {
@@ -64,8 +75,13 @@ export function ScreenshotReader<T extends { unreadable: string[] }>({
         <button onClick={() => fileRef.current?.click()} className="btn-secondary text-xs">
           <ImagePlus className="size-4" /> {image ? "換一張截圖" : "上傳截圖"}
         </button>
-        <button onClick={() => void read()} disabled={!image || busy} className="btn-secondary text-xs">
-          {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} AI 幫我讀
+        <button
+          onClick={() => void read()}
+          disabled={!image || busy}
+          className="btn-secondary text-xs"
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} AI
+          幫我讀
         </button>
       </div>
       {message && <p className="text-[11px] leading-relaxed text-muted-foreground">{message}</p>}

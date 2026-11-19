@@ -22,14 +22,21 @@ export function SleepAdviceCard() {
     let cancelled = false;
     fetch("/api/sleep-advice")
       .then(async (res) => {
-        const data = (await res.json()) as Partial<Sleep> & { empty?: boolean; needsKey?: boolean; error?: string };
+        const data = (await res.json()) as Partial<Sleep> & {
+          empty?: boolean;
+          needsKey?: boolean;
+          error?: string;
+        };
         if (cancelled) return;
         if (data.empty) setAdvice({ status: "empty" });
         else if (data.needsKey) setAdvice({ status: "needsKey" });
-        else if (!res.ok || !data.bedTime) setAdvice({ status: "error", message: data.error ?? "建議產生失敗" });
+        else if (!res.ok || !data.bedTime)
+          setAdvice({ status: "error", message: data.error ?? "建議產生失敗" });
         else setAdvice({ status: "done", ...(data as Sleep) });
       })
-      .catch(() => !cancelled && setAdvice({ status: "error", message: "網路問題，建議暫時不可用" }));
+      .catch(
+        () => !cancelled && setAdvice({ status: "error", message: "網路問題，建議暫時不可用" }),
+      );
     return () => {
       cancelled = true;
     };
@@ -41,17 +48,24 @@ export function SleepAdviceCard() {
         <BedDouble className="size-3.5 text-primary" />
         今晚的建議
       </p>
-      {advice.status === "loading" && <div className="mt-3 h-3.5 w-3/4 rounded-full bg-muted" aria-busy="true" />}
+      {advice.status === "loading" && (
+        <div className="mt-3 h-3.5 w-3/4 rounded-full bg-muted" aria-busy="true" />
+      )}
       {advice.status === "empty" && (
-        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">先記幾天睡眠，AI 才有依據給建議。</p>
+        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+          先記幾天睡眠，AI 才有依據給建議。
+        </p>
       )}
       {advice.status === "needsKey" && (
         <p className="mt-2 rounded-xl bg-clay/10 p-3 text-[11px] leading-relaxed text-clay">
-          尚未設定 AI 金鑰，設定方式見 <code className="font-mono">docs/3-1_AI拍照分析飲食.md</code>。
+          尚未設定 AI 金鑰，設定方式見 <code className="font-mono">docs/3-1_AI拍照分析飲食.md</code>
+          。
         </p>
       )}
       {advice.status === "error" && (
-        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">{advice.message}。紀錄不受影響。</p>
+        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+          {advice.message}。紀錄不受影響。
+        </p>
       )}
       {advice.status === "done" && (
         <div className="mt-3 space-y-2">

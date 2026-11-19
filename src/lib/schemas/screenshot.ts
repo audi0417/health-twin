@@ -24,7 +24,11 @@ export const WorkoutReadSchema = z.object({
 
 export const SleepReadSchema = z.object({
   bedTime: z.string().regex(HHMM).nullable().describe("入睡時間 HH:MM（24 小時制），讀不到回 null"),
-  wakeTime: z.string().regex(HHMM).nullable().describe("起床時間 HH:MM（24 小時制），讀不到回 null"),
+  wakeTime: z
+    .string()
+    .regex(HHMM)
+    .nullable()
+    .describe("起床時間 HH:MM（24 小時制），讀不到回 null"),
   hours: z.number().min(0).max(16).nullable().describe("總睡眠時數，可到小數一位，讀不到回 null"),
   unreadable: z.array(z.string()).max(3).describe("讀不到的欄位，用中文列出，例如「入睡時間」"),
 });

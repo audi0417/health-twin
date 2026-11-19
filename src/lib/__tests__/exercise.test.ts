@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { exerciseMinutesOn, validateWorkout, type WorkoutInput } from "@/lib/exercise";
 import type { ExerciseLog } from "@/lib/types";
 
-const ok: WorkoutInput = { date: "2026-11-19", kind: "跑步", minutes: 30, steps: 4000, calories: 280 };
+const ok: WorkoutInput = {
+  date: "2026-11-19",
+  kind: "跑步",
+  minutes: 30,
+  steps: 4000,
+  calories: 280,
+};
 
 describe("validateWorkout", () => {
   it("合理的紀錄可以存", () => {

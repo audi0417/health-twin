@@ -38,7 +38,12 @@ export async function GET() {
   ].join("\n");
 
   try {
-    const { object } = await generateObject({ model: getModel(), schema: SleepSchema, system: SLEEP_SYSTEM, prompt });
+    const { object } = await generateObject({
+      model: getModel(),
+      schema: SleepSchema,
+      system: SLEEP_SYSTEM,
+      prompt,
+    });
     return NextResponse.json(object);
   } catch (err) {
     if (err instanceof MissingAiKeyError) {

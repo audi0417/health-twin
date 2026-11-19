@@ -62,30 +62,43 @@ export function SleepForm({ log }: { log: DailyLog }) {
         昨晚睡得怎麼樣？
       </p>
       <ScreenshotReader<SleepRead> kind="sleep" onRead={fill} />
-      <div className="grid grid-cols-3 gap-2">
+      {/* 時間欄位在中文環境會顯示「下午 11:30」，三欄會被切掉，所以時數另起一列 */}
+      <div className="grid grid-cols-2 gap-2">
         <label className="block">
           <span className="text-[10px] font-medium text-muted-foreground">入睡</span>
-          <input className="field mt-1" type="time" value={bedTime} onChange={(e) => setTimes(e.target.value, wakeTime)} />
+          <input
+            className="field mt-1"
+            type="time"
+            value={bedTime}
+            onChange={(e) => setTimes(e.target.value, wakeTime)}
+          />
         </label>
         <label className="block">
           <span className="text-[10px] font-medium text-muted-foreground">起床</span>
-          <input className="field mt-1" type="time" value={wakeTime} onChange={(e) => setTimes(bedTime, e.target.value)} />
-        </label>
-        <label className="block">
-          <span className="text-[10px] font-medium text-muted-foreground">時數</span>
           <input
             className="field mt-1"
-            type="number"
-            inputMode="decimal"
-            step={0.5}
-            min={0}
-            max={16}
-            placeholder="小時"
-            value={hours}
-            onChange={(e) => setHours(e.target.value)}
+            type="time"
+            value={wakeTime}
+            onChange={(e) => setTimes(bedTime, e.target.value)}
           />
         </label>
       </div>
+      <label className="block">
+        <span className="text-[10px] font-medium text-muted-foreground">
+          時數（填了入睡、起床會自動算）
+        </span>
+        <input
+          className="field mt-1"
+          type="number"
+          inputMode="decimal"
+          step={0.5}
+          min={0}
+          max={16}
+          placeholder="小時"
+          value={hours}
+          onChange={(e) => setHours(e.target.value)}
+        />
+      </label>
       <Stars label="睡眠品質" value={quality} onChange={setQuality} />
       <Stars label="白天精神" value={energy} onChange={setEnergy} />
       {message && <p className="text-[11px] text-muted-foreground">{message}</p>}
@@ -96,7 +109,15 @@ export function SleepForm({ log }: { log: DailyLog }) {
   );
 }
 
-function Stars({ label, value, onChange }: { label: string; value?: number; onChange: (v: number) => void }) {
+function Stars({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value?: number;
+  onChange: (v: number) => void;
+}) {
   return (
     <div className="flex items-center justify-between">
       <span className="text-xs text-muted-foreground">{label}</span>
@@ -110,7 +131,9 @@ function Stars({ label, value, onChange }: { label: string; value?: number; onCh
             onClick={() => onChange(n)}
             className="p-0.5"
           >
-            <Star className={`size-5 ${value && n <= value ? "fill-clay text-clay" : "text-border"}`} />
+            <Star
+              className={`size-5 ${value && n <= value ? "fill-clay text-clay" : "text-border"}`}
+            />
           </button>
         ))}
       </div>
