@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { AppState, DailyLog, MealRecord, Profile } from "@/lib/types";
+import type { AppState, DailyLog, ExerciseLog, MealRecord, Profile } from "@/lib/types";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { dateKey } from "@/lib/date";
 import { addToLog, type LogDelta } from "@/lib/daily-log";
+import { validateWorkout, type WorkoutInput } from "@/lib/exercise";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { profileFromRow, profilePatchToRow, type ProfileRow } from "@/lib/profile-row";
@@ -135,6 +136,24 @@ export async function addLogEntry(date: string, delta: LogDelta) {
   await upsertLog(addToLog((data as DailyLog | null) ?? undefined, date, delta));
 }
 
+/**
+ * 記一筆運動（4-1）。步數同時累加到當天的 daily_logs，
+ * 首頁的「今天走了幾步」才不會因為改用運動紀錄而斷掉。
+ */
+export async function addExercise(input: WorkoutInput) {
+  const problem = validateWorkout(input);
+  if (problem) throw new Error(problem);
+
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("exercise_logs").insert({ user_id: user.id, ...input });
+  if (error) throw new Error(`運動紀錄存檔失敗：${error.message}`);
+  if (input.steps > 0) await addLogEntry(input.date, { steps: input.steps });
+  refresh("/exercise");
+}
+
+// 還沒在 Supabase 跑 002_exercise.sql 時，PostgREST 回的「找不到這張表」
+const MISSING_TABLE = new Set(["PGRST205", "42P01"]);
+
 export async function updateProfile(patch: Partial<Profile>) {
   const { supabase, user } = await requireUser();
   const { error } = await supabase
@@ -148,13 +167,16 @@ export async function updateProfile(patch: Partial<Profile>) {
 /** 供頁面與 API 讀資料：只讀已登入使用者自己的資料（RLS 保證） */
 export async function loadState(): Promise<AppState> {
   const { supabase, user } = await requireUser();
-  const [meals, logs, profile] = await Promise.all([
+  const [meals, logs, profile, exercises] = await Promise.all([
     supabase.from("meals").select("*").order("date", { ascending: false }),
     supabase.from("daily_logs").select("*"),
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase.from("exercise_logs").select("id, date, kind, minutes, steps, calories"),
   ]);
 
-  const failed = meals.error ?? logs.error ?? profile.error;
+  // 沒跑 002 只代表還沒有運動紀錄，其他頁面照常可用；其他錯誤（例如 RLS）照樣報出來
+  const exerciseMissing = exercises.error && MISSING_TABLE.has(exercises.error.code);
+  const failed = meals.error ?? logs.error ?? profile.error ?? (exerciseMissing ? null : exercises.error);
   if (failed) throw new Error(`讀取資料失敗：${failed.message}`);
   if (!profile.data) {
     throw new Error(
@@ -166,5 +188,6 @@ export async function loadState(): Promise<AppState> {
     profile: profileFromRow(profile.data as ProfileRow),
     meals: meals.data as MealRecord[],
     logs: logs.data as DailyLog[],
+    exercises: exerciseMissing ? [] : (exercises.data as ExerciseLog[]),
   };
 }

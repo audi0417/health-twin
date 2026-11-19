@@ -25,6 +25,11 @@ export interface ProfileRow {
   water_target: number | null;
   step_target: number | null;
   habits: string[] | null;
+  // 002_exercise.sql 才有的欄位；還沒跑 002 時整個欄位不存在
+  training_goal?: Profile["trainingGoal"] | null;
+  experience?: Profile["experience"] | null;
+  weekly_days?: number | null;
+  session_minutes?: number | null;
 }
 
 // 與 supabase/migrations/001_init.sql 的欄位預設值一致
@@ -49,6 +54,10 @@ export function profileFromRow(row: ProfileRow): Profile {
     waterTarget: row.water_target ?? DEFAULT_TARGETS.waterTarget,
     stepTarget: row.step_target ?? DEFAULT_TARGETS.stepTarget,
     habits: row.habits ?? [],
+    trainingGoal: row.training_goal ?? undefined,
+    experience: row.experience ?? undefined,
+    weeklyDays: row.weekly_days ?? 0,
+    sessionMinutes: row.session_minutes ?? 0,
   };
 }
 
@@ -65,6 +74,10 @@ const COLUMN: Record<keyof Profile, keyof ProfileRow> = {
   waterTarget: "water_target",
   stepTarget: "step_target",
   habits: "habits",
+  trainingGoal: "training_goal",
+  experience: "experience",
+  weeklyDays: "weekly_days",
+  sessionMinutes: "session_minutes",
 };
 
 /** 只轉有傳進來的欄位：個人檔案頁每次只改一個欄位 */

@@ -10,6 +10,7 @@ import { addMeal } from "@/lib/actions";
 import { PageHeader } from "@/components/app/PageHeader";
 import { RecordKindTabs, type RecordKind } from "@/components/app/RecordKindTabs";
 import { QuickLogForm } from "@/components/app/QuickLogForm";
+import { ExerciseForm } from "@/components/app/ExerciseForm";
 
 const MEAL_TYPES: MealType[] = ["早餐", "午餐", "晚餐", "點心"];
 
@@ -155,7 +156,11 @@ export function CaptureClient() {
       {kind !== "meal" ? (
         <section className="animate-rise px-5">
           <div className="card-surface p-4">
-            <QuickLogForm key={kind} kind={kind} onSaved={() => router.push("/records")} />
+            {kind === "water" ? (
+              <QuickLogForm kind="water" onSaved={() => router.push("/records")} />
+            ) : (
+              <ExerciseForm onSaved={() => router.push("/records")} />
+            )}
           </div>
         </section>
       ) : (

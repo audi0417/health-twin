@@ -11,6 +11,8 @@ import { PageHeader } from "@/components/app/PageHeader";
 
 const GOALS: Profile["goal"][] = ["減脂", "增肌", "維持", "改善作息"];
 const GENDERS: Profile["gender"][] = ["女", "男", "其他"];
+const TRAINING_GOALS: NonNullable<Profile["trainingGoal"]>[] = ["減脂", "增肌", "體能提升"];
+const EXPERIENCES: NonNullable<Profile["experience"]>[] = ["完全新手", "偶爾運動", "規律運動"];
 
 type NumKey =
   | "age"
@@ -20,7 +22,9 @@ type NumKey =
   | "calorieTarget"
   | "proteinTarget"
   | "waterTarget"
-  | "stepTarget";
+  | "stepTarget"
+  | "weeklyDays"
+  | "sessionMinutes";
 
 /** 數字欄位的合理範圍：與 001_init.sql 的 check 條件一致，儲存時夾進範圍內 */
 const RANGES: Record<NumKey, [number, number]> = {
@@ -32,6 +36,8 @@ const RANGES: Record<NumKey, [number, number]> = {
   proteinTarget: [20, 300],
   waterTarget: [500, 5000],
   stepTarget: [1000, 30000],
+  weeklyDays: [1, 7],
+  sessionMinutes: [10, 180],
 };
 
 const toText = (v: number) => (v ? String(v) : "");
@@ -231,6 +237,40 @@ export function ProfileClient({ profile: initial }: { profile: Profile }) {
         </p>
       </Section>
 
+      <Section step="04" title="訓練目標">
+        <div className="grid grid-cols-3 gap-2">
+          {TRAINING_GOALS.map((g) => (
+            <Chip
+              key={g}
+              active={draft.trainingGoal === g}
+              disabled={!editing}
+              onClick={() => setDraft((p) => ({ ...p, trainingGoal: g }))}
+            >
+              {g}
+            </Chip>
+          ))}
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {EXPERIENCES.map((x) => (
+            <Chip
+              key={x}
+              active={draft.experience === x}
+              disabled={!editing}
+              onClick={() => setDraft((p) => ({ ...p, experience: x }))}
+            >
+              {x}
+            </Chip>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {num("weeklyDays", "每週運動幾天")}
+          {num("sessionMinutes", "每次幾分鐘")}
+        </div>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          排「今天的運動菜單」時，AI 會參考這些設定。
+        </p>
+      </Section>
+
       {editing && (
         <div className="animate-rise mt-4 px-5">
           <button onClick={save} disabled={saving} className="btn-primary w-full">
@@ -264,6 +304,8 @@ function numTexts(p: Profile): Record<NumKey, string> {
     proteinTarget: toText(p.proteinTarget),
     waterTarget: toText(p.waterTarget),
     stepTarget: toText(p.stepTarget),
+    weeklyDays: toText(p.weeklyDays),
+    sessionMinutes: toText(p.sessionMinutes),
   };
 }
 

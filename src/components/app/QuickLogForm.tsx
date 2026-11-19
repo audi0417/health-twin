@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Droplets, Footprints } from "lucide-react";
+import { Droplets } from "lucide-react";
 import { dateKey } from "@/lib/date";
 import { LOG_LIMITS } from "@/lib/daily-log";
 import { addLogEntry } from "@/lib/actions";
 
 /**
- * 飲水／運動（步數）的快速紀錄表單。
+ * 飲水的快速紀錄表單（運動改用 ExerciseForm）。
  *
- * 跟餐點不同，這兩種是「累加」：按 +250 就是今天多喝了 250ml。
+ * 跟餐點不同，飲水是「累加」：按 +250 就是今天多喝了 250ml。
  * 常用份量做成按鈕，一下就記好；不在按鈕裡的份量再自己打。
  */
 const CONFIG = {
@@ -21,14 +21,6 @@ const CONFIG = {
     iconClass: "text-water",
     submit: "記下這杯水",
   },
-  steps: {
-    question: "走了多少步？",
-    unit: "步",
-    presets: [1000, 3000, 5000, 8000],
-    Icon: Footprints,
-    iconClass: "text-clay",
-    submit: "記下步數",
-  },
 } as const;
 
 export function QuickLogForm({
@@ -36,7 +28,7 @@ export function QuickLogForm({
   withDate = false,
   onSaved,
 }: {
-  kind: "water" | "steps";
+  kind: "water";
   withDate?: boolean;
   onSaved: () => void;
 }) {

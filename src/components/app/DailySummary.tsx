@@ -3,6 +3,7 @@ import { Camera, Upload, Sparkles, Check, Dumbbell } from "lucide-react";
 import type { AppState } from "@/lib/types";
 import { dateKey, weekdayZh } from "@/lib/date";
 import { dayTotals } from "@/lib/suggestions";
+import { exerciseMinutesOn } from "@/lib/exercise";
 
 /**
  * AI 分析流程：把「給出個人化建議」這件事拆成 6 個看得見的步驟。
@@ -141,7 +142,13 @@ export function DailySummary({
                 color="text-water"
                 border
               />
-              <Stat label="步數" value={today.steps.toLocaleString()} color="text-clay" />
+              <Stat label="步數" value={today.steps.toLocaleString()} color="text-clay" border />
+              <Stat
+                label="運動"
+                value={exerciseMinutesOn(state.exercises, dateKey())}
+                unit="分鐘"
+                color="text-sage"
+              />
             </div>
           </div>
         </div>

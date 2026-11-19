@@ -27,8 +27,21 @@ export interface DailyLog {
   sleep: number; // hours
 }
 
+export type ExerciseKind = "走路" | "跑步" | "重訓" | "瑜伽" | "其他";
+
+export interface ExerciseLog {
+  id: string;
+  date: string; // YYYY-MM-DD
+  kind: ExerciseKind;
+  minutes: number;
+  steps: number;
+  calories: number;
+}
+
 export type Gender = "女" | "男" | "其他";
 export type Goal = "減脂" | "增肌" | "維持" | "改善作息";
+export type TrainingGoal = "減脂" | "增肌" | "體能提升";
+export type Experience = "完全新手" | "偶爾運動" | "規律運動";
 
 export interface Profile {
   name: string;
@@ -43,12 +56,18 @@ export interface Profile {
   waterTarget: number; // ml
   stepTarget: number;
   habits: string[];
+  // 4-1 訓練目標（002_exercise.sql）。0／undefined 代表未填
+  trainingGoal?: TrainingGoal;
+  experience?: Experience;
+  weeklyDays: number;
+  sessionMinutes: number;
 }
 
 export interface AppState {
   profile: Profile;
   meals: MealRecord[];
   logs: DailyLog[];
+  exercises: ExerciseLog[];
 }
 
 /** 健康習慣清單：固定選項，避免自由輸入造成 AI 與統計的兜不住 */

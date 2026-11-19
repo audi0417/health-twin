@@ -26,6 +26,8 @@ export const seedState = (): AppState => {
       waterTarget: 2000,
       stepTarget: 8000,
       habits: ["常吃外食", "少喝水"],
+      weeklyDays: 0,
+      sessionMinutes: 0,
     },
     meals: [
       { id: "s1", date: t, time: "08:10", type: "早餐", name: "鮪魚蛋三明治＋無糖豆漿", calories: 420, protein: 24 },
@@ -51,6 +53,10 @@ export const seedState = (): AppState => {
       { date: daysAgoKey(4), water: 1600, steps: 7300, sleep: 6.2 },
       { date: daysAgoKey(5), water: 1400, steps: 4800, sleep: 7.5 },
       { date: daysAgoKey(6), water: 1900, steps: 9100, sleep: 6.9 },
+    ],
+    exercises: [
+      { id: "e1", date: t, kind: "走路", minutes: 25, steps: 3000, calories: 110 },
+      { id: "e2", date: daysAgoKey(1), kind: "重訓", minutes: 40, steps: 0, calories: 210 },
     ],
   };
 };

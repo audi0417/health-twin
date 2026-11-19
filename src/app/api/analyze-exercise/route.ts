@@ -5,6 +5,7 @@ import { ExercisePlanSchema } from "@/lib/schemas/exercise";
 import { EXERCISE_SYSTEM } from "@/lib/prompts/exercise";
 import { loadState } from "@/lib/actions";
 import { dateKey, lastNDays } from "@/lib/date";
+import { exerciseMinutesOn } from "@/lib/exercise";
 import { dayTotals } from "@/lib/suggestions";
 import { buildProfileContext } from "@/lib/prompts/shared";
 import type { ExercisePlan } from "@/lib/schemas/exercise";
@@ -56,7 +57,12 @@ export async function POST(request: Request) {
     "【今日與近期狀態】",
     `今天步數 ${stepsToday} 步`,
     `近 3 天平均睡眠 ${sleepAvg.toFixed(1)} 小時${sleepAvg < 6 ? "（睡眠不足，請安排低強度或休息）" : ""}`,
+    `近 7 天運動：${lastNDays(7).map((d) => exerciseMinutesOn(state.exercises, d)).reduce((a, m) => a + m, 0)} 分鐘`,
     `這次訓練可用時間：${minutes} 分鐘`,
+    "",
+    "【訓練目標】",
+    `目標：${profile.trainingGoal ?? "未填"}／運動經驗：${profile.experience ?? "未填（請當作完全新手）"}`,
+    `每週想運動：${profile.weeklyDays ? `${profile.weeklyDays} 天` : "未填"}，每次約 ${profile.sessionMinutes ? `${profile.sessionMinutes} 分鐘` : "未填"}`,
   ];
   if (body.focus) {
     contextLines.push(`使用者想加強的部位：${body.focus}`);

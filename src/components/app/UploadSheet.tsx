@@ -7,6 +7,7 @@ import { addMeal } from "@/lib/actions";
 import { MEAL_TYPES } from "@/components/app/RecordsClient";
 import { RecordKindTabs, type RecordKind } from "@/components/app/RecordKindTabs";
 import { QuickLogForm } from "@/components/app/QuickLogForm";
+import { ExerciseForm } from "@/components/app/ExerciseForm";
 import type { MealType } from "@/lib/types";
 
 /**
@@ -92,7 +93,11 @@ export function UploadSheet({ onClose }: { onClose: () => void }) {
 
         {kind !== "meal" ? (
           <div className="mt-4">
-            <QuickLogForm key={kind} kind={kind} withDate onSaved={onClose} />
+            {kind === "water" ? (
+              <QuickLogForm kind="water" withDate onSaved={onClose} />
+            ) : (
+              <ExerciseForm withDate onSaved={onClose} />
+            )}
           </div>
         ) : (
           <>
